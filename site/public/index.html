@@ -1000,8 +1000,13 @@ for (const chat of CHATS) {
   chatList.append(item);
   drawRow(chat);
 }
+const { unread } = CHATS[1];
 open(CHATS[1]);
 client.dataset.view = 'list'; // on a phone, the list comes first
+if (narrow.matches) { // where nobody has read it yet
+  CHATS[1].unread = unread;
+  drawRow(CHATS[1]);
+}
 
 chatList.addEventListener('keydown', (event) => {
   const step = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[event.key];
