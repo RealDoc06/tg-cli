@@ -1,6 +1,6 @@
 {
-  "name": "tg · Telegram for agents and humans",
-  "short_name": "tg",
+  "name": "tg-cli · Telegram for agents and humans",
+  "short_name": "tg-cli",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",

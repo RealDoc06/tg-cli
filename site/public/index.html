@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>tg · Telegram for agents and humans</title>
+<title>tg-cli · Telegram for agents and humans</title>
 <meta name="description" content="One binary. Plain commands give your agent your Telegram chats, a fast terminal client gives them to you. Linux, macOS and Windows.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
@@ -16,7 +16,7 @@
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta property="og:type" content="website">
-<meta property="og:title" content="tg · Telegram for agents and humans">
+<meta property="og:title" content="tg-cli · Telegram for agents and humans">
 <meta property="og:description" content="One binary. Plain commands for your agent, a fast terminal client for you.">
 <meta property="og:url" content="https://tgc.li/">
 <meta property="og:image" content="https://tgc.li/img/tui.png">
@@ -58,12 +58,10 @@
 html { background: var(--bg); -webkit-text-size-adjust: 100%; scroll-padding-top: 5rem; }
 body {
   margin: 0;
-  transition: background-color .2s, color .2s;
   /* Keeps content clear of the home bar when shown full screen. The top bar
      clears the notch itself, since it stays pinned under it. */
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: var(--bg);
-  color: var(--fg);
+  color: var(--fg);   /* no background: the plane flies between it and the text */
   font: 400 1.0625rem/1.55 var(--sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -177,6 +175,9 @@ pre.idle > span, pre .wait { opacity: 0; }
 pre .cur { background: var(--t-fg); }
 
 /* The install command is the same panel, with the systems as its tabs. */
+/* The prompt is generated, so selecting the command never picks it up. */
+#install-cmd .line::before { content: "$ "; color: var(--t-muted); }
+#install-cmd[data-shell="> "] .line::before { content: "> "; }
 .cmd { display: flex; align-items: center; gap: .75rem; padding: .5rem .5rem .5rem 1.1rem; }
 .cmd code { flex: 1; min-width: 0; font-size: clamp(.8rem, 1.4vw, .95rem); white-space: pre; overflow-x: auto; }   /* one line, scrolls sideways on narrow screens */
 /* Copy: once the command is copied the icon shrinks away while a check draws
@@ -258,9 +259,33 @@ pre .cur { background: var(--t-fg); }
 
 .shot { border: 1px solid var(--line); border-radius: var(--radius); }
 .shot { width: 100%; }
-/* Covers the screenshot with its own coarse cells until scrolling resolves it. */
-.pixels { position: relative; overflow: hidden; border-radius: var(--radius); }
-.pixels canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The screenshot in every theme, wiped one over the other while pinned. */
+.show.live { height: 460svh; padding-top: 0; margin-top: clamp(3rem, 6vw, 5rem); }
+.show.live .stage { position: sticky; top: 0; display: flex; align-items: center; height: 100svh; padding-top: 3.5rem; overflow: hidden; }
+.show .stage > .wrap { width: 100%; }
+.show .head { margin-bottom: 1.25rem; }
+.layers { position: relative; width: min(100%, (100svh - 19rem) * 1.788); min-width: 60%; }
+.layers picture + picture { position: absolute; inset: 0; }
+.wears { margin-top: .9rem; font: 400 .9rem var(--mono); color: var(--muted); }
+.wears b { color: var(--fg); font-weight: 500; }
+
+/* The plane: one canvas over the window, drawn in terminal characters. It is
+   behind the page in the hero and in front of it when it carries something. */
+#sky { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+#sky.front { z-index: 5; }
+
+/* The name, assembled from commands. The canvas covers the text it draws. */
+.finale.live { height: 240svh; }
+.finale .stage { padding-top: 3.5rem; }
+.finale.live .stage { position: sticky; top: 0; display: flex; align-items: center; height: 100svh; }
+.finale .wrap { width: 100%; }
+.wordmark { position: relative; font: 700 min(26vw, 20.5rem)/1.1 var(--mono); letter-spacing: 0; }
+.finale.drawn .wordmark { color: transparent; }
+.wordmark canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* A new theme spreads over the page from the button that was pressed. */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+.switching *, .switching *::before, .switching *::after { transition: none !important; }
 
 /* The agent and the person on one account. With .live the stage is pinned and
    scrolling plays it, forwards and backwards. Without, it shows the ending. */
@@ -282,7 +307,7 @@ pre .cur { background: var(--t-fg); }
 .strip div { white-space: pre; width: max-content; will-change: transform; }
 .strip div + div { margin-left: -40vw; }
 
-footer { margin-top: clamp(5rem, 11vw, 9rem); border-top: 1px solid var(--line); padding-block: 1.75rem 2.25rem; font-size: .9rem; color: var(--muted); }
+footer { border-top: 1px solid var(--line); padding-block: 1.75rem 2.25rem; font-size: .9rem; color: var(--muted); }
 footer .wrap { display: flex; flex-wrap: wrap; gap: .6rem 1.75rem; justify-content: space-between; }
 footer nav { display: flex; flex-wrap: wrap; gap: .6rem 1.5rem; }
 footer a:hover { color: var(--fg); }
@@ -308,6 +333,8 @@ footer a:hover { color: var(--fg); }
   .duet pre, .side .log { padding-block: .6rem; }
   .duet .label { padding-block: .3rem; }
   .pair { gap: .6rem; margin-top: .9rem; }
+  .show h2 { font-size: 1.9rem; }
+  .layers { width: min(100%, (100svh - 19rem) * .782); }
   .cmd { padding: .5rem .5rem .5rem .85rem; gap: .5rem; }
   .top nav { gap: 1.25rem; }
   .commands { grid-template-columns: minmax(0, 1fr); }
@@ -322,12 +349,12 @@ footer a:hover { color: var(--fg); }
   *, *::before, *::after { transition: none !important; }
 }
 </style>
-<noscript><style>.bar:has(.tabs), #copy, .bar .replay, .client, .themes, .tasks, .strip { display: none; } .tour { display: block; }</style></noscript>
+<noscript><style>.bar:has(.tabs), #copy, .bar .replay, .client, .themes, .tasks, .strip, .wears, #sky { display: none; } .tour { display: block; }</style></noscript>
 </head>
 <body>
 
 <header class="top"><div class="wrap">
-  <a class="mark" href="/" aria-label="tg">tg<span id="prompt"></span><span class="cur"></span></a>
+  <a class="mark" href="/" aria-label="tg-cli">tg<span id="prompt">-cli</span><span class="cur"></span></a>
   <nav>
     <a href="#agents">Agents</a>
     <a href="https://github.com/RealDoc06/tg-cli#readme">Docs</a>
@@ -335,11 +362,12 @@ footer a:hover { color: var(--fg); }
   </nav>
 </div></header>
 
+<canvas id="sky" aria-hidden="true"></canvas>
 <main>
 <div class="wrap hero" id="install">
-  <h1>Telegram for agents and humans.</h1>
+  <h1>Telegram<br>for agents<br>and humans.</h1>
   <div class="start">
-    <p class="lead">One binary. Plain commands for your agent, a fast terminal client for you.</p>
+    <p class="lead">tg-cli is one binary. Plain commands for your agent, a fast terminal client for you.</p>
     <div>
   <div class="term install">
     <div class="bar">
@@ -349,7 +377,8 @@ footer a:hover { color: var(--fg); }
       </div>
     </div>
     <div class="cmd">
-      <code><span class="p" id="install-prompt">$ </span><span id="install-cmd">curl -fsSL https://tgc.li/install.sh | bash</span></code>
+      <code id="install-cmd" data-shell="$ "><span class="line">curl -fsSL https://tgc.li/install.sh | bash</span>
+<span class="line">~/.local/bin/tg login</span></code>
       <button type="button" class="copy" id="copy" aria-label="Copy" title="Copy">
         <svg class="stroke sheets" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
         <svg class="stroke check" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5 9.5 17 19 7.5"/></svg>
@@ -357,14 +386,14 @@ footer a:hover { color: var(--fg); }
       <span class="sr" role="status" id="copy-status"></span>
     </div>
   </div>
-  <p class="note">Then <a href="https://github.com/RealDoc06/tg-cli#install"><code>tg login</code></a>. <span id="install-note">macOS and Linux.</span><noscript> On Windows, see the <a href="https://github.com/RealDoc06/tg-cli#install">README</a>.</noscript></p>
+  <noscript><p class="note">On Windows, see the <a href="https://github.com/RealDoc06/tg-cli#install">README</a>.</p></noscript>
     </div>
   </div>
 </div>
 
 <div class="wrap" id="try">
   <!-- Filled in by the script, hidden without it. The real screenshot is further down. -->
-  <div class="client" data-view="list" role="group" aria-label="Playable copy of the tg terminal client, with sample chats">
+  <div class="client" data-view="list" role="group" aria-label="Playable copy of tg-cli, with sample chats">
     <div class="list"><b>Chats</b><ul id="chats"></ul></div>
     <div class="chat">
       <header><div><b id="chat-title"></b> <span id="chat-user"></span></div><span id="chat-kind"></span></header>
@@ -394,7 +423,7 @@ footer a:hover { color: var(--fg); }
 </span><span data-show=".9"><span class="p">$ </span><span class="cur"></span></span></pre>
       </div>
       <div class="term side">
-        <div class="bar"><span class="label">you, in tg</span></div>
+        <div class="bar"><span class="label">you, in tg-cli</span></div>
         <div class="log">
           <div class="msg"><time>18:18</time><div><span class="peer">Alice Rossi</span>: can you bring the charger I left at yours?</div></div>
           <div class="msg"><time>18:19</time><div><span class="peer">Alice Rossi</span>: the white one</div></div>
@@ -406,21 +435,21 @@ footer a:hover { color: var(--fg); }
   </div></div>
 </section>
 
-<section id="agents" data-prompt="guide">
+<section id="agents" data-prompt="chats">
   <div class="wrap">
     <div class="head">
-      <h2>Tell your agent to use tg.</h2>
-      <p class="lead">It reads <code>tg guide</code> and knows the rest. No MCP server, no skill, no prompt.</p>
+      <h2>Tell your agent to use tg-cli.</h2>
+      <p class="lead">It runs <code>tg guide</code> and knows the rest. No MCP server, no skill, no prompt.</p>
     </div>
 
     <div class="tour" data-term>
       <div class="tasks" role="group" aria-label="Examples">
-        <button type="button" data-pane="inbox" aria-pressed="true">Catch up and answer</button>
-        <button type="button" data-pane="reply" aria-pressed="false">Wait for the reply</button>
-        <button type="button" data-pane="search" aria-pressed="false">Search every chat</button>
-        <button type="button" data-pane="json" aria-pressed="false">Pipe it, as text or JSON</button>
-        <button type="button" data-pane="errors" aria-pressed="false">Errors name the next step</button>
-        <button type="button" data-pane="guide" aria-pressed="false">The briefing it reads</button>
+        <button type="button" data-run="chats" data-pane="inbox" aria-pressed="true">Catch up and answer</button>
+        <button type="button" data-run="watch" data-pane="reply" aria-pressed="false">Wait for the reply</button>
+        <button type="button" data-run="search" data-pane="search" aria-pressed="false">Search every chat</button>
+        <button type="button" data-run="read --json" data-pane="json" aria-pressed="false">Pipe it, as text or JSON</button>
+        <button type="button" data-run="read --help" data-pane="errors" aria-pressed="false">Errors name the next step</button>
+        <button type="button" data-run="guide" data-pane="guide" aria-pressed="false">The briefing it reads</button>
       </div>
       <div class="term">
         <div class="bar"><span class="label">agent</span><button type="button" class="replay" data-replay aria-label="Replay the example" title="Replay"><svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></div>
@@ -518,7 +547,7 @@ them, to real people, and cannot be taken back by this tool.
   <div class="c">tg search "invoice" --since 7d   tg read homelab --json | jq .text   tg download homelab 11 -o .</div>
 </div>
 
-<section id="guardrails" data-prompt="config">
+<section id="guardrails" data-prompt="config allow">
   <div class="wrap">
     <div class="head">
       <h2>It writes as you. You decide where.</h2>
@@ -526,9 +555,9 @@ them, to real people, and cannot be taken back by this tool.
     </div>
     <div class="tour" data-term>
       <div class="tasks" role="group" aria-label="Guardrails">
-        <button type="button" data-pane="list" aria-pressed="true">A list of chats it may write to</button>
-        <button type="button" data-pane="readonly" aria-pressed="false">Read-only mode</button>
-        <button type="button" data-pane="loosen" aria-pressed="false">It cannot lift its own limits</button>
+        <button type="button" data-run="config allow" data-pane="list" aria-pressed="true">A list of chats it may write to</button>
+        <button type="button" data-run="config read-only" data-pane="readonly" aria-pressed="false">Read-only mode</button>
+        <button type="button" data-run="config" data-pane="loosen" aria-pressed="false">It cannot lift its own limits</button>
       </div>
       <div class="term">
         <div class="bar"><span class="label">guardrails</span><button type="button" class="replay" data-replay aria-label="Replay the guardrails session" title="Replay"><svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></div>
@@ -565,22 +594,23 @@ them, to real people, and cannot be taken back by this tool.
   </div>
 </section>
 
-<section id="humans" data-prompt="">
-  <div class="wrap">
+<section id="humans" class="show" data-prompt="config">
+  <div class="stage"><div class="wrap">
     <div class="head">
       <h2>Pictures, in a terminal.</h2>
       <p class="lead">Run <code>tg</code> for the terminal client. Live messages, mouse support, pictures, stickers and videos in Kitty and Ghostty.</p>
     </div>
-<div class="pixels">
+<div class="layers">
   <picture>
     <source id="shot-phone" media="(max-width: 40rem)" srcset="img/tui-phone-dark.webp" width="860" height="1100">
-    <img class="shot" id="shot" src="img/tui-dark.webp" width="2360" height="1320" loading="lazy" alt="Screenshot of tg in Kitty: a chat with its photos shown in the terminal.">
+    <img class="shot" id="shot" src="img/tui-dark.webp" width="2360" height="1320" loading="lazy" alt="Screenshot of tg-cli in Kitty: a chat with its photos shown in the terminal.">
   </picture>
 </div>
-  </div>
+    <p class="wears" aria-hidden="true">$ tg config theme <b id="wears"></b></p>
+  </div></div>
 </section>
 
-<section id="contribute" data-prompt="me">
+<section id="contribute" data-prompt="update">
   <div class="wrap split">
     <div class="head">
       <h2>Fork it.<br>Make it yours.</h2>
@@ -605,6 +635,9 @@ ok  	github.com/RealDoc06/tg-cli/internal/tui	0.305s
     </div>
   </div>
 </section>
+<section class="finale" data-prompt="-cli">
+  <div class="stage"><div class="wrap"><h2 class="wordmark">tg-cli</h2></div></div>
+</section>
 </main>
 
 <footer>
@@ -619,10 +652,12 @@ ok  	github.com/RealDoc06/tg-cli/internal/tui	0.305s
 
 <script>
 // Install command: one for macOS and Linux, one for Windows, preselected from the visitor's system.
-// The site redirects both installers to the scripts on main.
+// The site redirects both installers to the scripts on main. The second line is
+// copied too, so it must work in the same shell: on macOS and Linux the folder tg
+// goes to may not be in the PATH yet, on Windows the installer adds it.
 const SYSTEMS = {
-  unix: { prompt: '$ ', command: 'curl -fsSL https://tgc.li/install.sh | bash', note: 'Apple silicon and Intel Macs, Linux on amd64 and arm64.' },
-  windows: { prompt: '> ', command: 'irm https://tgc.li/install.ps1 | iex', note: 'PowerShell. In Git Bash, MSYS2 or WSL use the macOS / Linux command.' },
+  unix: { prompt: '$ ', command: 'curl -fsSL https://tgc.li/install.sh | bash\n~/.local/bin/tg login' },
+  windows: { prompt: '> ', command: 'irm https://tgc.li/install.ps1 | iex\ntg login' },
 };
 
 const platform = `${navigator.userAgentData?.platform ?? ''} ${navigator.platform ?? ''} ${navigator.userAgent}`;
@@ -683,9 +718,9 @@ const systemTabs = [...document.querySelectorAll('[data-os]')];
 function selectSystem(name) {
   const system = SYSTEMS[name];
   press(systemTabs.find((tab) => tab.dataset.os === name));
-  document.getElementById('install-prompt').textContent = system.prompt;
-  document.getElementById('install-cmd').innerHTML = paintCommand(system.command);
-  document.getElementById('install-note').textContent = system.note;
+  const command = document.getElementById('install-cmd');
+  command.dataset.shell = system.prompt;
+  command.innerHTML = system.command.split('\n').map((line) => `<span class="line">${paintCommand(line)}</span>`).join('\n');
 }
 for (const tab of systemTabs) {
   tab.addEventListener('click', () => {
@@ -825,6 +860,8 @@ for (const term of document.querySelectorAll('[data-term]')) {
       if (tab.getAttribute('aria-pressed') === 'true') return;
       observer.disconnect();
       press(tab);
+      tab.closest('[data-prompt]').dataset.prompt = tab.dataset.run; // the header follows the example
+      requestScenes();
       for (const pane of panes) {
         finish(pane);
         pane.hidden = pane.dataset.pane !== tab.dataset.pane;
@@ -1011,6 +1048,7 @@ document.getElementById('write').addEventListener('submit', (event) => {
   draft.value = '';
   drawRow(chat);
   drawChat();
+  launch();
   if (!chat.person) return;
   setTimeout(() => {
     message[4] = true; // read before answering
@@ -1035,6 +1073,7 @@ const THEMES = {
 };
 const themePicker = document.getElementById('themes');
 const shot = document.getElementById('shot');
+let theme;
 function wear(name) {
   const colors = THEMES[name].split(' ');
   const root = document.documentElement;
@@ -1043,8 +1082,30 @@ function wear(name) {
   document.querySelector('meta[name="theme-color"]').content = colors[0];
   for (const button of themePicker.querySelectorAll('button')) button.setAttribute('aria-pressed', String(button.dataset.theme === name));
   for (const label of document.querySelectorAll('[data-theme-name]')) label.textContent = name;
-  document.getElementById('shot-phone').srcset = `img/tui-phone-${name}.webp`;
-  shot.src = `img/tui-${name}.webp`;
+  dress(shot.parentElement, name);
+  theme = { name, page: colors[0], bg: colors[1], fg: colors[2], muted: colors[3], accent: colors[5] };
+}
+// Points a <picture> of the screenshot at one theme.
+function dress(picture, name) {
+  picture.querySelector('source').srcset = `img/tui-phone-${name}.webp`;
+  picture.querySelector('img').src = `img/tui-${name}.webp`;
+}
+// Changes the theme as a circle that grows from the pressed button.
+function spread(name, button) {
+  const change = () => { wear(name); undressLayers(); scenes(); };
+  if (still.matches || !document.startViewTransition) return change();
+  const root = document.documentElement;
+  root.classList.add('switching');
+  const box = button.getBoundingClientRect();
+  const x = box.left + box.width / 2;
+  const y = box.top + box.height / 2;
+  const reach = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  const transition = document.startViewTransition(change);
+  transition.ready.then(() => root.animate(
+    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${reach}px at ${x}px ${y}px)`] },
+    { duration: 650, easing: 'cubic-bezier(.5, 0, .2, 1)', pseudoElement: '::view-transition-new(root)' },
+  )).catch(() => {}); // skipped by a newer change
+  transition.finished.finally(() => root.classList.remove('switching'));
 }
 for (const [name, value] of Object.entries(THEMES)) {
   const colors = value.split(' ');
@@ -1056,7 +1117,8 @@ for (const [name, value] of Object.entries(THEMES)) {
   swatch.style.setProperty('--b', colors[5]);
   button.append(swatch, name);
   button.addEventListener('click', () => {
-    wear(name);
+    if (name === theme.name) return;
+    spread(name, button);
     history.replaceState(null, '', `?theme=${name}${location.hash}`); // the address shares the look
   });
   themePicker.append(button);
@@ -1069,11 +1131,173 @@ wear(Object.hasOwn(THEMES, asked) ? asked : 'dark');
 const clamp = (value) => Math.min(1, Math.max(0, value));
 const ease = (t) => t * t * (3 - 2 * t);
 
-// The client lies back at first and stands up as it comes into view.
-function tilt() {
-  const top = client.parentElement.offsetTop - scrollY;
-  const t = ease(clamp((innerHeight * .75 - top) / (innerHeight * .55)));
-  client.style.transform = still.matches || t === 1 ? '' : `perspective(1400px) rotateX(${(1 - t) * 24}deg) scale(${.9 + t * .1})`;
+// The plane. A paper dart in 3D, sampled once per character cell.
+const sky = document.getElementById('sky');
+const skyContext = sky.getContext('2d');
+const DART = {
+  nose: [1.3, 0, 0], left: [-1, .1, -.8], right: [-1, .1, .8],
+  foldLeft: [-.9, 0, -.12], foldRight: [-.9, 0, .12], keel: [-.75, -.55, 0],
+};
+// Three corners, how bright, and which of the theme's colors.
+const FACES = [
+  ['nose', 'left', 'foldLeft', .6, 'accent'], ['nose', 'right', 'foldRight', 1, 'fg'],
+  ['nose', 'foldLeft', 'keel', .4, 'muted'], ['nose', 'foldRight', 'keel', .5, 'muted'],
+];
+const RAMP = '.:-=+*#%@';
+
+function sizeSky() {
+  const ratio = Math.min(devicePixelRatio, 2);
+  sky.width = innerWidth * ratio;
+  sky.height = innerHeight * ratio;
+  skyContext.setTransform(ratio, 0, 0, ratio, 0, 0);
+}
+
+// roll turns it around its own length, yaw towards the viewer, heading in the
+// plane of the screen. Flying left mirrors it, so it is never upside down.
+function drawPlane({ x, y, size, roll = -.9, yaw = .15, heading = 0, flip = false, trail = [] }) {
+  const [cr, sr, cy, sy, ch, sh] = [roll, yaw, heading].flatMap((angle) => [Math.cos(angle), Math.sin(angle)]);
+  const points = {};
+  for (const [name, [px, py, pz]] of Object.entries(DART)) {
+    const y1 = py * cr - pz * sr;
+    const z1 = py * sr + pz * cr;
+    const x2 = px * cy + z1 * sy;
+    const z2 = z1 * cy - px * sy;
+    points[name] = [x2 * ch + y1 * sh, y1 * ch - x2 * sh, z2]; // y grows upwards here
+  }
+  const scale = size / 2.3;
+  const cell = size > 320 ? 8 : size > 200 ? 6 : 4;
+  const row = cell * 1.75;
+  const mirror = flip ? -1 : 1;
+  skyContext.font = `600 ${cell * 1.6}px "Geist Mono", ui-monospace, monospace`;
+  skyContext.textAlign = 'center';
+  skyContext.textBaseline = 'middle';
+  skyContext.fillStyle = theme.accent;
+  trail.forEach(([tx, ty], i) => {
+    skyContext.globalAlpha = 1 - (i + 1) / (trail.length + 1);
+    skyContext.fillText('·', Math.round(tx / cell) * cell, Math.round(ty / row) * row);
+  });
+  skyContext.globalAlpha = 1;
+
+  const cells = new Map();
+  for (const [a, b, c, tone, color] of FACES) {
+    const [A, B, C] = [points[a], points[b], points[c]];
+    const flat = [A, B, C].map(([px, py, pz]) => [x + px * scale * mirror, y - py * scale, pz]);
+    const area = (flat[1][0] - flat[0][0]) * (flat[2][1] - flat[0][1]) - (flat[2][0] - flat[0][0]) * (flat[1][1] - flat[0][1]);
+    if (Math.abs(area) < 1) continue;
+    const span = (axis, step, limit) => [
+      Math.max(0, Math.floor(Math.min(...flat.map((point) => point[axis])) / step)),
+      Math.min(Math.ceil(limit / step), Math.ceil(Math.max(...flat.map((point) => point[axis])) / step)),
+    ];
+    const [left, right] = span(0, cell, innerWidth);
+    const [top, bottom] = span(1, row, innerHeight);
+    for (let j = top; j <= bottom; j++) {
+      for (let i = left; i <= right; i++) {
+        const [qx, qy] = [i * cell, j * row];
+        const w1 = ((qx - flat[0][0]) * (flat[2][1] - flat[0][1]) - (flat[2][0] - flat[0][0]) * (qy - flat[0][1])) / area;
+        const w2 = ((flat[1][0] - flat[0][0]) * (qy - flat[0][1]) - (qx - flat[0][0]) * (flat[1][1] - flat[0][1])) / area;
+        if (w1 < 0 || w2 < 0 || w1 + w2 > 1) continue;
+        const depth = flat[0][2] + w1 * (flat[1][2] - flat[0][2]) + w2 * (flat[2][2] - flat[0][2]);
+        const key = j * 10000 + i;
+        if (cells.get(key)?.depth >= depth) continue;
+        // Brighter towards the nose and along the outer edge.
+        cells.set(key, { qx, qy, depth, color, shade: clamp(tone - .3 * w2 - .15 * w1) });
+      }
+    }
+  }
+  if (sky.classList.contains('front')) {
+    skyContext.fillStyle = theme.page;
+    for (const { qx, qy } of cells.values()) skyContext.fillRect(qx - cell / 2, qy - row / 2, cell + .5, row + .5);
+  }
+  for (const { qx, qy, color, shade } of cells.values()) {
+    skyContext.fillStyle = theme[color];
+    skyContext.fillText(RAMP[Math.round(shade * (RAMP.length - 1))], qx, qy);
+  }
+}
+
+// A flight from one point to another, bowed upwards. Returns the plane at t.
+function flight(from, to, t, size, bow) {
+  const at = (when) => [
+    from[0] + (to[0] - from[0]) * when,
+    from[1] + (to[1] - from[1]) * when - Math.sin(when * Math.PI) * bow,
+  ];
+  const [x, y] = at(t);
+  const [nextX, nextY] = at(t + .01);
+  const flip = to[0] < from[0];
+  return {
+    x, y, size, flip,
+    heading: Math.atan2(nextY - y, Math.abs(nextX - x)),
+    roll: -.9 + Math.sin(t * Math.PI * 2) * .35,
+    trail: Array.from({ length: 14 }, (_, i) => t - (i + 3) * .035).filter((when) => when > 0).map(at),
+  };
+}
+
+// Short flights that run on their own: the arrival, and one for each message
+// sent from the client. Nothing is animated once they end.
+let solo; // { start, duration, plane(t), front }
+let soloFrame;
+function fly(duration, front, plane) {
+  if (still.matches) return;
+  solo = { start: performance.now(), duration, front, plane };
+  soloFrame ??= requestAnimationFrame(soloStep);
+}
+function soloStep(now) {
+  soloFrame = undefined;
+  if (solo && now - solo.start >= solo.duration) solo = undefined;
+  drawSky();
+  if (solo) soloFrame = requestAnimationFrame(soloStep);
+}
+function launch() {
+  const box = draft.getBoundingClientRect();
+  fly(1400, true, (t) => flight([box.left + 60, box.top], [innerWidth + 160, -120], t * t * (2 - t), 60 + 130 * t, 40));
+}
+
+// Where the plane rests in the hero, leaning a little towards the pointer.
+const hero = document.querySelector('.hero');
+const lean = { x: 0, y: 0, goalX: 0, goalY: 0 };
+let leanFrame;
+function restingPlane() {
+  const away = clamp(scrollY / (innerHeight * .6)) ** 1.5; // scrolling sends it off, up and out
+  const wide = innerWidth > 960;
+  return {
+    x: innerWidth * ((wide ? .72 : .8) + away * .7),
+    y: hero.offsetTop + (wide ? hero.firstElementChild.offsetTop - hero.offsetTop + hero.firstElementChild.offsetHeight * .55 : 88) - scrollY - away * innerHeight * .25,
+    size: wide ? Math.min(innerWidth * .38, 560) : 160,
+    heading: -.06 - away * .6 + lean.y * .15,
+    roll: -.9 - lean.y * .3 + away * .5,
+    yaw: .15 + lean.x * .4,
+  };
+}
+function leanStep() {
+  leanFrame = undefined;
+  lean.x += (lean.goalX - lean.x) * .12;
+  lean.y += (lean.goalY - lean.y) * .12;
+  drawSky();
+  if (Math.abs(lean.goalX - lean.x) + Math.abs(lean.goalY - lean.y) > .004) leanFrame = requestAnimationFrame(leanStep);
+}
+addEventListener('pointermove', (event) => {
+  if (still.matches || event.pointerType !== 'mouse' || scrollY > innerHeight) return;
+  lean.goalX = event.clientX / innerWidth * 2 - 1;
+  lean.goalY = event.clientY / innerHeight * 2 - 1;
+  leanFrame ??= requestAnimationFrame(leanStep);
+}, { passive: true });
+function arrive() {
+  const rest = restingPlane();
+  fly(1700, false, (t) => {
+    const near = 1 - (1 - t) ** 3;
+    const plane = flight([-120, innerHeight * .95], [rest.x, rest.y], near, rest.size * (.35 + .65 * near), innerHeight * .12);
+    const settle = ease(clamp((t - .55) / .45));
+    return { ...plane, yaw: rest.yaw, heading: plane.heading + (rest.heading - plane.heading) * settle, roll: rest.roll + (1 - near) * Math.PI * 2, trail: plane.trail.slice(0, Math.round(14 * (1 - settle))) };
+  });
+}
+
+// One plane at a time: on its own, carrying a message, painting a theme, or at rest.
+let carried;
+let painting;
+function drawSky() {
+  const plane = solo ? solo.plane(clamp((performance.now() - solo.start) / solo.duration)) : carried ?? painting ?? (scrollY < innerHeight ? restingPlane() : undefined);
+  sky.classList.toggle('front', solo ? solo.front : !!(carried ?? painting));
+  skyContext.clearRect(0, 0, innerWidth, innerHeight);
+  if (plane) drawPlane(plane);
 }
 
 // The duet: data-type spans are typed between two points of the scroll,
@@ -1092,11 +1316,11 @@ const typed = [...duet.querySelectorAll('[data-type]')].map((line) => ({
   }),
 }));
 const shown = [...duet.querySelectorAll('[data-show]')];
-const fly = document.createElement('div');
-fly.className = 'fly';
-fly.hidden = true;
-fly.setAttribute('aria-hidden', 'true');
-stage.append(fly);
+const cargo = document.createElement('div');
+cargo.className = 'fly';
+cargo.hidden = true;
+cargo.setAttribute('aria-hidden', 'true');
+stage.append(cargo);
 const FLIGHTS = [
   { start: .39, end: .48, from: typed[1].line.querySelector('.str'), to: document.getElementById('sent-in') },
   { start: .78, end: .88, from: document.getElementById('reply-in'), to: document.getElementById('reply-out') },
@@ -1117,17 +1341,20 @@ function playDuet(p) {
   for (const element of shown) element.classList.toggle('wait', p < Number(element.dataset.show));
   document.getElementById('sent-tick').classList.toggle('read', p >= .74); // read before answering
 
-  const flight = FLIGHTS.find(({ start, end }) => p >= start && p < end);
-  fly.hidden = !flight;
-  if (!flight) return;
-  const t = ease((p - flight.start) / (flight.end - flight.start));
+  duet.dataset.prompt = p < .18 ? 'read alice' : p < .53 ? 'send @alice' : 'watch @alice';
+
+  const now = FLIGHTS.find(({ start, end }) => p >= start && p < end);
+  cargo.hidden = !now;
+  carried = undefined;
+  if (!now) return;
+  const t = ease((p - now.start) / (now.end - now.start));
   const base = stage.getBoundingClientRect();
-  const a = flight.from.getBoundingClientRect();
-  const b = flight.to.getBoundingClientRect();
-  fly.textContent = flight.to.textContent;
-  const x = a.left + (b.left - a.left) * t - base.left - 8;
-  const y = a.top + (b.top - a.top) * t - base.top - Math.sin(t * Math.PI) * 50;
-  fly.style.transform = `translate(${x}px, ${y}px) rotate(${Math.sin(t * Math.PI) * -4}deg)`;
+  const a = now.from.getBoundingClientRect();
+  const b = now.to.getBoundingClientRect();
+  cargo.textContent = now.to.textContent;
+  const plane = flight([a.left, a.top], [b.left, b.top], t, 60 + Math.sin(t * Math.PI) * 90, 70);
+  cargo.style.transform = `translate(${plane.x - base.left - 8}px, ${plane.y - base.top}px)`;
+  carried = { ...plane, x: plane.x + cargo.offsetWidth / 2, y: plane.y - plane.size * .4, heading: Math.max(-.45, Math.min(.35, plane.heading)) };
 }
 
 // Pinned only where the whole stage fits: short screens get the finished session.
@@ -1148,45 +1375,183 @@ function slideStrips() {
   strips.forEach((strip, i) => { strip.style.transform = still.matches ? '' : `translateX(${(i ? -.45 : .45) * middle - (i ? 0 : 200)}px)`; });
 }
 
-// The screenshot starts as the terminal's coarse cells and sharpens on the way up.
-const pixels = document.createElement('canvas');
-const small = document.createElement('canvas');
-pixels.setAttribute('aria-hidden', 'true');
-document.querySelector('.pixels').append(pixels);
-let drawnCell;
-function sharpen() {
-  const box = shot.getBoundingClientRect();
-  const t = clamp((innerHeight - box.top) / (innerHeight * .85));
-  const cell = Math.round(64 * (1 - t) ** 1.6);
-  pixels.hidden = still.matches || cell < 2;
-  if (pixels.hidden || !shot.complete || !shot.naturalWidth || box.top > innerHeight || cell === drawnCell) return;
-  drawnCell = cell;
-  pixels.width = box.width;
-  pixels.height = box.height;
-  small.width = Math.ceil(box.width / cell);
-  small.height = Math.ceil(box.height / cell);
-  small.getContext('2d').drawImage(shot, 0, 0, small.width, small.height);
-  const context = pixels.getContext('2d');
-  context.imageSmoothingEnabled = false;
-  context.drawImage(small, 0, 0, small.width * cell, small.height * cell);
+// The theme show: the screenshot goes through every theme and back to the
+// page's own, each one painted over the last by the plane.
+const show = document.querySelector('.show');
+const wears = document.getElementById('wears');
+let layers = [];
+function undressLayers() { // the next frame near the scene builds them again
+  for (const { picture } of layers) picture.remove();
+  layers = [];
 }
-shot.addEventListener('load', () => { drawnCell = undefined; sharpen(); });
+function dressLayers() {
+  const names = ['dark', 'latte', 'mocha', 'light', 'macchiato', 'frappe']; // dark and light take turns
+  const at = names.indexOf(theme.name);
+  layers = [...names.slice(at + 1), ...names.slice(0, at + 1)].map((name) => {
+    const picture = shot.parentElement.cloneNode(true);
+    picture.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
+    const image = picture.querySelector('img');
+    image.loading = 'eager';
+    image.alt = '';
+    picture.style.visibility = 'hidden';
+    dress(picture, name);
+    image.decode().catch(() => {}); // ready before its turn, so the wipe never waits
+    shot.parentElement.parentElement.append(picture);
+    return { name, picture };
+  });
+}
+function paintThemes() {
+  painting = undefined;
+  const live = show.classList.contains('live');
+  const box = show.getBoundingClientRect();
+  if (!live || box.top > innerHeight * 2 || box.bottom < -innerHeight) { // far away: nothing to load or paint
+    wears.textContent = theme.name;
+    return;
+  }
+  if (!layers.length) dressLayers();
+  const p = clamp(-box.top / (box.height - show.firstElementChild.offsetHeight) * 1.04) * layers.length;
+  const frame = shot.getBoundingClientRect();
+  let name = theme.name;
+  layers.forEach((layer, k) => {
+    const t = ease(clamp((p - k - .12) / .76));
+    layer.picture.style.visibility = t > 0 ? '' : 'hidden';
+    const forward = k % 2 === 0;
+    const slant = 12;
+    const edge = forward ? -slant + t * (100 + slant * 2) : 100 + slant - t * (100 + slant * 2);
+    const side = forward ? 0 : 100;
+    layer.picture.style.clipPath = t === 1 ? '' : `polygon(${side}% 0, ${edge + slant}% 0, ${edge - slant}% 100%, ${side}% 100%)`;
+    if (t > .5) name = layer.name;
+    if (t <= 0 || t >= 1) return;
+    const wave = Math.sin(t * Math.PI * 2);
+    const y = .5 - wave * .28; // the wiped edge leans, the plane stays on it
+    painting = {
+      x: frame.left + frame.width * (edge + slant * (1 - 2 * y)) / 100,
+      y: frame.top + frame.height * y,
+      size: Math.min(300, frame.width * .38),
+      flip: !forward,
+      heading: -Math.cos(t * Math.PI * 2) * .5,
+      roll: -.9 + wave * .35,
+    };
+  });
+  wears.textContent = name;
+  show.dataset.prompt = narrow.matches ? 'config' : `config theme ${name}`;
+}
+
+// The finale: a block of commands whose characters regroup into the name.
+const finale = document.querySelector('.finale');
+const wordmark = finale.querySelector('.wordmark');
+const ink = document.createElement('canvas');
+ink.setAttribute('aria-hidden', 'true');
+wordmark.append(ink);
+const inkContext = ink.getContext('2d');
+const LOG = '$ tg chats -u $ tg read alice -n 30 $ tg send @alice "on my way" $ tg watch @alice --count 1 --timeout 10m $ tg search backups --since 7d $ tg read homelab --json | jq .text $ tg download homelab 11 -o . $ tg config read-only on $ git log -5 --oneline | tg send me ';
+let letters = [];
+let inkCell;
+const touch = { x: 0, y: 0, force: 0, goal: 0 };
+function setLetters() {
+  const { width, height } = wordmark.getBoundingClientRect();
+  if (!width) return;
+  const ratio = Math.min(devicePixelRatio, 2);
+  ink.width = width * ratio;
+  ink.height = height * ratio;
+  inkContext.setTransform(ratio, 0, 0, ratio, 0, 0);
+  inkCell = Math.max(4, width / 150);
+  const row = inkCell * 1.7;
+  // The browser draws the name once, and every cell it covers gets a character.
+  const stencil = document.createElement('canvas');
+  stencil.width = width;
+  stencil.height = height;
+  const context = stencil.getContext('2d', { willReadFrequently: true });
+  const style = getComputedStyle(wordmark);
+  context.font = `700 ${style.fontSize} ${style.fontFamily}`;
+  context.textBaseline = 'middle';
+  const full = context.measureText('tg-cli').width;
+  context.fillText('tg-cli', 0, height / 2);
+  const split = full / 3; // "tg" ends here
+  const { data } = context.getImageData(0, 0, stencil.width, stencil.height);
+  const targets = [];
+  for (let x = inkCell / 2; x < width; x += inkCell) {
+    for (let y = row / 2; y < height; y += row) {
+      if (data[(Math.floor(y) * stencil.width + Math.floor(x)) * 4 + 3] > 110) targets.push([x, y]);
+    }
+  }
+  // The same number of characters, laid out as lines of a log.
+  const columns = Math.floor(width / inkCell);
+  const sources = [];
+  for (let i = 0; sources.length < targets.length; i++) {
+    const char = LOG[i % LOG.length];
+    if (char !== ' ') sources.push([(i % columns + .5) * inkCell, Math.floor(i / columns), char]);
+  }
+  const lines = sources.at(-1)[1] + 1;
+  sources.sort((a, b) => a[0] - b[0]);
+  letters = targets.map(([x, y], i) => {
+    const [fromX, line, char] = sources[i];
+    return { x, y, fromX, fromY: height / 2 + (line - lines / 2 + .5) * row, char, name: x < split, turn: Math.sin(i * 12.9898) };
+  });
+}
+function drawLetters() {
+  const box = finale.getBoundingClientRect();
+  if (box.top > innerHeight || box.bottom < 0 || !letters.length) return;
+  const pin = finale.firstElementChild.offsetHeight;
+  const p = finale.classList.contains('live') ? clamp((innerHeight * .25 - box.top) / (box.height - pin + innerHeight * .1)) : 1;
+  const { width, height } = wordmark.getBoundingClientRect();
+  inkContext.clearRect(0, 0, width, height);
+  inkContext.font = `600 ${inkCell * 1.65}px "Geist Mono", ui-monospace, monospace`;
+  inkContext.textAlign = 'center';
+  inkContext.textBaseline = 'middle';
+  const reach = width * .11;
+  for (const pass of [true, false]) { // one color at a time
+    for (const { x, y, fromX, fromY, char, name, turn } of letters) {
+      if (name !== pass) continue;
+      const t = ease(clamp(p * 1.7 - x / width * .7));
+      let nowX = fromX + (x - fromX) * t + Math.sin(t * Math.PI) * turn * width * .05;
+      let nowY = fromY + (y - fromY) * t + Math.sin(t * Math.PI) * Math.cos(turn * 9) * height * .2;
+      const [dx, dy] = [nowX - touch.x, nowY - touch.y];
+      const distance = Math.hypot(dx, dy) || 1;
+      if (touch.force && distance < reach) { // the pointer parts them
+        const push = (1 - distance / reach) ** 2 * reach * .7 * touch.force;
+        nowX += dx / distance * push;
+        nowY += dy / distance * push;
+      }
+      inkContext.fillStyle = t < .5 ? theme.muted : name ? theme.fg : theme.accent;
+      inkContext.fillText(char, nowX, nowY);
+    }
+  }
+}
+let touchFrame;
+function touchStep() {
+  touchFrame = undefined;
+  touch.force += (touch.goal - touch.force) * .16;
+  if (Math.abs(touch.goal - touch.force) < .01) touch.force = touch.goal;
+  drawLetters();
+  if (touch.force !== touch.goal) touchFrame = requestAnimationFrame(touchStep);
+}
+function reachLetters(event, goal) {
+  if (still.matches) return;
+  const box = wordmark.getBoundingClientRect();
+  if (goal) [touch.x, touch.y] = [event.clientX - box.left, event.clientY - box.top];
+  touch.goal = goal;
+  touchFrame ??= requestAnimationFrame(touchStep);
+}
+wordmark.addEventListener('pointermove', (event) => reachLetters(event, 1));
+wordmark.addEventListener('pointerleave', (event) => reachLetters(event, 0));
+wordmark.addEventListener('pointercancel', (event) => reachLetters(event, 0));
 
 // The prompt in the header types the command of the section being read.
 const promptText = document.getElementById('prompt');
 const chapters = [...document.querySelectorAll('[data-prompt]')];
-let promptGoal = '';
+let promptGoal = '-cli';
 let promptTimer;
 function typePrompt() {
   const now = promptText.textContent;
   if (now === promptGoal) { promptTimer = undefined; return; }
   const grow = promptGoal.startsWith(now);
   promptText.textContent = still.matches ? promptGoal : grow ? promptGoal.slice(0, now.length + 1) : now.slice(0, -1);
-  promptTimer = setTimeout(typePrompt, grow ? 55 : 25);
+  promptTimer = setTimeout(typePrompt, grow ? 45 : 18);
 }
 function readAlong() {
-  const command = chapters.findLast((chapter) => chapter.getBoundingClientRect().top < innerHeight / 2)?.dataset.prompt;
-  promptGoal = command ? ` ${command}` : '';
+  const command = chapters.findLast((chapter) => chapter.getBoundingClientRect().top < innerHeight / 2)?.dataset.prompt ?? '-cli';
+  promptGoal = command === '-cli' ? command : ` ${command}`; // the name, or the command being read about
   promptTimer ??= setTimeout(typePrompt);
   document.querySelector('.top').style.setProperty('--read', clamp(scrollY / (document.documentElement.scrollHeight - innerHeight)));
 }
@@ -1194,10 +1559,11 @@ function readAlong() {
 let framed = false;
 function scenes() {
   framed = false;
-  tilt();
   scrubDuet();
   slideStrips();
-  sharpen();
+  paintThemes();
+  drawSky();
+  drawLetters();
   readAlong();
 }
 const requestScenes = () => {
@@ -1205,12 +1571,21 @@ const requestScenes = () => {
   framed = true;
   requestAnimationFrame(scenes);
 };
-const layScenes = () => { fitDuet(); drawnCell = undefined; requestScenes(); };
+const layScenes = () => {
+  fitDuet();
+  show.classList.toggle('live', !still.matches && smallViewport() >= 480); // a phone on its side is too short
+  finale.classList.toggle('live', !still.matches);
+  finale.classList.add('drawn');
+  sizeSky();
+  setLetters();
+  requestScenes();
+};
 addEventListener('scroll', requestScenes, { passive: true });
 addEventListener('resize', layScenes);
 still.addEventListener('change', layScenes);
 document.fonts.ready.then(layScenes);
 layScenes();
+if (scrollY < 100) arrive();
 </script>
 </body>
 </html>
