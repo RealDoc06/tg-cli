@@ -237,7 +237,9 @@ pre .cur { background: var(--t-fg); }
 #sky { position: fixed; inset: 0; z-index: 5; width: 100%; height: 100%; pointer-events: none; view-transition-name: sky; }
 
 /* The name, assembled from commands. The canvas covers the text it draws. */
-.wordmark { position: relative; font: 700 min(26vw, 20.5rem)/1.1 var(--mono); letter-spacing: 0; }
+.finale .wrap { container-type: inline-size; }
+/* Six characters of .6em each fill the column, whatever its width. */
+.wordmark { position: relative; font: 700 min(27.5cqw, 20.5rem)/1.1 var(--mono); letter-spacing: 0; white-space: nowrap; }
 .finale.drawn .wordmark { color: transparent; }
 .wordmark canvas { position: absolute; pointer-events: none; }
 .finale { overflow-x: clip; } /* the canvas is larger than the name, for the characters in flight */
@@ -288,6 +290,7 @@ footer a:hover { color: var(--fg); }
   .duet .label { padding-block: .3rem; }
   .pair { margin-top: .9rem; }
   .show h2 { font-size: 1.9rem; }
+  .finale { padding-bottom: 2.25rem; }
   .cmd { padding-inline: .75rem; }
   .top nav { gap: 1.25rem; }
   .commands { grid-template-columns: minmax(0, 1fr); }
@@ -430,7 +433,7 @@ footer a:hover { color: var(--fg); }
 </span><span class="num">2
 </span><span><span class="p">$ </span><span class="cur"></span></span></pre>
 <pre data-pane="guide" hidden tabindex="0" role="region" aria-label="Terminal session"><span><span class="p">$ </span><span class="c">tg guide | head -13</span>
-</span><span class="t">tg: Telegram from the command line, for agents.
+</span><span>tg: Telegram from the command line, for agents.
 
 You act as a real person's Telegram account. Whatever you send is sent as
 them, to real people, and cannot be taken back by this tool.
@@ -493,7 +496,7 @@ them, to real people, and cannot be taken back by this tool.
         <div class="bar"><span class="label">guardrails</span><button type="button" class="replay" data-replay aria-label="Replay the guardrails session" title="Replay"><svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></div>
         <div class="panes">
 <pre data-pane="list" tabindex="0" role="region" aria-label="Terminal session"><span><span class="p">$ </span><span class="c">tg config allow Homelab</span><span class="k">   # you, once</span>
-</span><span class="t"><span class="dim">file       </span>/home/sam/.config/tg-cli/config.json
+</span><span><span class="dim">file       </span>/home/sam/.config/tg-cli/config.json
 <span class="dim">account    </span>default (Sam Taylor @samt)
 <span class="dim">read-only  </span>off
 <span class="dim">theme      </span><span data-theme-name>dark</span>
@@ -506,7 +509,7 @@ them, to real people, and cannot be taken back by this tool.
 </span><span class="num">3
 </span><span><span class="p">$ </span><span class="cur"></span></span></pre>
 <pre data-pane="readonly" hidden tabindex="0" role="region" aria-label="Terminal session"><span><span class="p">$ </span><span class="c">tg config read-only on</span><span class="k">   # you, once</span>
-</span><span class="t"><span class="dim">file       </span>/home/sam/.config/tg-cli/config.json
+</span><span><span class="dim">file       </span>/home/sam/.config/tg-cli/config.json
 <span class="dim">account    </span>default (Sam Taylor @samt)
 <span class="dim">read-only  </span>on, nothing can be sent or changed
 <span class="dim">theme      </span><span data-theme-name>dark</span>
@@ -553,7 +556,7 @@ them, to real people, and cannot be taken back by this tool.
 <pre tabindex="0" role="region" aria-label="Terminal session"><span><span class="p">$ </span><span class="c">gh repo fork RealDoc06/tg-cli --clone &amp;&amp; cd tg-cli</span>
 </span><span><span class="p">$ </span><span class="c">TG_DEMO=1 go run ./cmd/tg</span><span class="k">   # sample chats, no account</span>
 </span><span><span class="p">$ </span><span class="c">go test ./...</span>
-</span><span class="t"><span class="dim">…</span>
+</span><span><span class="dim">…</span>
 ok  	github.com/RealDoc06/tg-cli/internal/selfupdate	0.012s
 ok  	github.com/RealDoc06/tg-cli/internal/termimg	0.076s
 ok  	github.com/RealDoc06/tg-cli/internal/tui	0.305s
