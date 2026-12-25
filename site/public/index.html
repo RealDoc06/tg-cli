@@ -928,11 +928,35 @@ function timeline(duration, step, done) {
 }
 // The browser's own animations end too when reduced motion is switched on.
 still.addEventListener('change', () => { if (still.matches) for (const animation of document.getAnimations()) animation.finish(); });
+// The link within the page glides there, the same in every browser, unless the
+// visitor takes over. Scenes passed on the way keep for later.
+let gliding; // aborted when the glide ends
+document.querySelector('nav a[href^="#"]').addEventListener('click', (event) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey) return; // opens elsewhere
+  event.preventDefault();
+  const { hash } = event.currentTarget;
+  const root = document.documentElement;
+  const from = scrollY;
+  const top = from + document.querySelector(hash).getBoundingClientRect().top - parseFloat(getComputedStyle(root).scrollPaddingTop);
+  const way = Math.min(top, root.scrollHeight - innerHeight) - from;
+  const glide = new AbortController();
+  gliding = glide.signal;
+  const stop = timeline(900, (t) => scrollTo(0, from + way * ease(t)), () => { glide.abort(); location.assign(hash); });
+  gliding.addEventListener('abort', () => { stop(); gliding = undefined; });
+  for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
+    addEventListener(type, () => glide.abort(), { passive: true, signal: glide.signal });
+  }
+});
 // Plays once, when this share of the element, or of the window if smaller, shows.
 function whenSeen(element, share, play) {
   const observer = new IntersectionObserver((entries) => {
     const { intersectionRect, boundingClientRect } = entries.at(-1);
     if (intersectionRect.height < share * Math.min(boundingClientRect.height, innerHeight)) return;
+    if (gliding) { // looks again once it has ended
+      observer.unobserve(element);
+      gliding.addEventListener('abort', () => observer.observe(element));
+      return;
+    }
     observer.disconnect();
     play();
   }, { threshold: Array.from({ length: 21 }, (_, i) => i / 20) });
