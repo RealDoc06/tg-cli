@@ -83,7 +83,8 @@ type model struct {
 
 	openID    int64 // 0 when no chat is open
 	histories map[int64]*history
-	scroll    int // lines scrolled up from the newest message
+	scroll    int                  // lines scrolled up from the newest message
+	wraps     map[wrapKey][]string // see wrap
 
 	input  textinput.Model
 	filter textinput.Model
@@ -296,7 +297,7 @@ func newModel(ctx context.Context, be core.Backend, look Look) *model {
 	t, ok := FindTheme(look.Theme)
 	m := &model{
 		ctx: ctx, be: be, look: look, histories: map[int64]*history{}, images: map[imageKey]shown{}, saving: map[int64]int{}, drafts: map[int64]string{},
-		jobs: make(chan struct{}, 3), freedAt: map[int]time.Time{}, uploading: map[int]bool{},
+		jobs: make(chan struct{}, 3), freedAt: map[int]time.Time{}, uploading: map[int]bool{}, wraps: map[wrapKey][]string{},
 	}
 	m.view, m.leave = context.WithCancel(ctx)
 	if !ok {

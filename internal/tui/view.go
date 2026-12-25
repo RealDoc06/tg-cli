@@ -510,7 +510,7 @@ func (m *model) messageLines(h *history, w int) []msgLine {
 		if check != "" {
 			wrap -= 3 // " ✓ "
 		}
-		wrapped := strings.Split(ansi.Wrap(text, max(10, wrap), ""), "\n")
+		wrapped := m.wrap(text, max(10, wrap))
 		for j, l := range wrapped {
 			prefix := padded
 			if j == 0 {
@@ -538,6 +538,32 @@ func (m *model) messageLines(h *history, w int) []msgLine {
 			l.text, l.msg = padded+l.text, i
 			lines = append(lines, l)
 		}
+	}
+	return lines
+}
+
+// wrapKey is a text and the width it is wrapped at.
+type wrapKey struct {
+	text  string
+	width int
+}
+
+// maxWraps bounds how many wrapped texts are remembered.
+const maxWraps = 10_000
+
+// wrap splits text into lines of at most w cells. The whole history is laid
+// out on every key press and frame, and wrapping is most of that work, so
+// results are remembered. They depend on nothing but the key, so they never
+// go stale. Callers must not change the lines.
+func (m *model) wrap(text string, w int) []string {
+	key := wrapKey{text, w}
+	lines, ok := m.wraps[key]
+	if !ok {
+		if len(m.wraps) >= maxWraps {
+			clear(m.wraps)
+		}
+		lines = strings.Split(ansi.Wrap(text, w, ""), "\n")
+		m.wraps[key] = lines
 	}
 	return lines
 }
