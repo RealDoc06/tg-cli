@@ -264,13 +264,15 @@ pre .cur { background: var(--t-fg); }
 
 /* The agent and the person on one account. With .live the stage is pinned and
    scrolling plays it, forwards and backwards. Without, it shows the ending. */
-.pair { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1.25rem; margin-top: clamp(1.25rem, 4vh, 3rem); }
+.pair { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1.25rem; margin-top: clamp(1.25rem, 4svh, 3rem); }
 .side { font: 400 .84rem/1.65 var(--mono); }
 .side .log { padding-block: 1rem; }
 .side .log > :first-child { margin-top: 0; }
-.duet.live { height: 420vh; padding-top: 0; margin-top: clamp(3rem, 6vw, 5rem); }
+.duet::before { content: ""; position: absolute; visibility: hidden; height: 100svh; }   /* measured by the script */
+/* svh, not vh: a phone's address bar comes and goes without resizing the scene. */
+.duet.live { height: 420svh; padding-top: 0; margin-top: clamp(3rem, 6vw, 5rem); }
 .stage { position: relative; }
-.duet.live .stage { position: sticky; top: 0; display: flex; align-items: center; height: 100vh; padding-top: 3.5rem; overflow: hidden; }
+.duet.live .stage { position: sticky; top: 0; display: flex; align-items: center; height: 100svh; padding-top: 3.5rem; overflow: hidden; }
 .duet .stage > .wrap { width: 100%; }
 .side .wait { opacity: 0; }
 .fly { position: absolute; top: 0; left: 0; padding: .1rem .5rem; background: var(--t-accent); color: var(--t-page); font: 500 .84rem/1.65 var(--mono); white-space: nowrap; pointer-events: none; }
@@ -300,6 +302,12 @@ footer a:hover { color: var(--fg); }
   .bar { padding-inline: .75rem; gap: .5rem; }
   pre, .side, .fly { font-size: .74rem; }
   pre { padding: .85rem; }
+  /* Tight, so the pinned scene fits a phone with the browser's bars showing. */
+  .duet h2 { font-size: 1.9rem; }
+  .duet pre, .side { font-size: .7rem; line-height: 1.5; }
+  .duet pre, .side .log { padding-block: .6rem; }
+  .duet .label { padding-block: .3rem; }
+  .pair { gap: .6rem; margin-top: .9rem; }
   .cmd { padding: .5rem .5rem .5rem .85rem; gap: .5rem; }
   .top nav { gap: 1.25rem; }
   .commands { grid-template-columns: minmax(0, 1fr); }
@@ -981,6 +989,13 @@ chatList.addEventListener('keydown', (event) => {
   if (!narrow.matches) open(next); // both panes show: the chat follows the list
 });
 document.getElementById('back').addEventListener('click', backToList);
+// Widened from one pane to two: the chat shows again, with what arrived behind the list.
+narrow.addEventListener('change', () => {
+  if (narrow.matches) return;
+  openChat.unread = 0;
+  drawRow(openChat);
+  drawChat();
+});
 client.addEventListener('keydown', (event) => { if (event.key === 'Escape') backToList(); });
 
 document.getElementById('write').addEventListener('submit', (event) => {
@@ -1116,13 +1131,14 @@ function playDuet(p) {
 }
 
 // Pinned only where the whole stage fits: short screens get the finished session.
+const smallViewport = () => parseFloat(getComputedStyle(duet, '::before').height) || innerHeight;
 function fitDuet() {
-  duet.classList.toggle('live', !still.matches && stage.firstElementChild.offsetHeight + 72 <= innerHeight);
+  duet.classList.toggle('live', !still.matches && stage.firstElementChild.offsetHeight + 64 <= smallViewport());
 }
 function scrubDuet() {
   if (!duet.classList.contains('live')) return playDuet(1);
   const box = duet.getBoundingClientRect();
-  playDuet(clamp(-box.top / (box.height - innerHeight) * 1.08));
+  playDuet(clamp(-box.top / (box.height - stage.offsetHeight) * 1.08));
 }
 
 const strips = [...document.querySelectorAll('.strip div')];
