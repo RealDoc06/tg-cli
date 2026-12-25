@@ -4,7 +4,9 @@
 #   curl -fsSL https://tgc.li/install.sh | bash
 #
 # Works on Linux, macOS and Windows (Git Bash, MSYS2 or WSL). The binary goes
-# to ~/.local/bin, or to $TG_INSTALL_DIR. tg keeps itself up to date after.
+# to ~/.local/bin, or to $TG_INSTALL_DIR, and runs as tg or tg-cli. When
+# ~/.local/bin is not on the PATH, tg is linked from a directory that is, or
+# else the shell's startup file adds it. tg keeps itself up to date after.
 set -euo pipefail
 
 # Everything runs from main so a download cut short cannot run half a script.
@@ -51,11 +53,71 @@ main() {
   mv -f "$tmp/$asset" "$dir/tg$ext"
   echo "Installed $("$dir/tg$ext" --version) to $dir/tg$ext"
 
-  case ":$PATH:" in
-    *":$dir:"*) ;;
-    *) echo "Add $dir to your PATH to run it as \`tg\`:  export PATH=\"$dir:\$PATH\"" ;;
-  esac
+  if [ "$os" = windows ]; then # links are copies there, and would miss updates
+    printf '#!/bin/sh\nexec "${0%%/*}/tg.exe" "$@"\n' >"$dir/tg-cli"
+    chmod +x "$dir/tg-cli"
+  else
+    link "$dir/tg" "$dir/tg-cli" || true
+  fi
+
+  if ! on_path "$dir"; then
+    if [ -n "${TG_INSTALL_DIR:-}" ]; then
+      echo "Add $dir to your PATH to run it as \`tg\`:  export PATH=\"$dir:\$PATH\""
+    elif [ "$os" = windows ] || ! link_on_path "$dir/tg"; then
+      add_to_path "$os"
+      echo "Open a new terminal first: this one does not know \`tg\` yet."
+    fi
+  fi
   echo "Next: run \`tg login\`, then \`tg\`."
+}
+
+on_path() {
+  case ":$PATH:" in *":$1:"*) ;; *) return 1 ;; esac
+}
+
+# Links $2 to $1, unless something else is already there.
+link() {
+  if [ -e "$2" ] || [ -L "$2" ]; then
+    [ "$(readlink "$2")" = "$1" ] || return 1
+  fi
+  ln -sf "$1" "$2"
+}
+
+# Links tg from a directory that every open terminal already looks in.
+link_on_path() {
+  local place
+  for place in "$HOME/bin" /opt/homebrew/bin /usr/local/bin; do
+    if on_path "$place" && [ -w "$place" ] && link "$1" "$place/tg"; then
+      link "$1" "$place/tg-cli" || true
+      echo "Linked it from $place"
+      return
+    fi
+  done
+  return 1
+}
+
+# Adds ~/.local/bin to the PATH in the startup file of the user's shell.
+add_to_path() {
+  local file line='export PATH="$HOME/.local/bin:$PATH"' name
+  case ${SHELL:-} in
+    */zsh) file=${ZDOTDIR:-$HOME}/.zshrc ;;
+    */fish) file=${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/tg.fish line='fish_add_path "$HOME/.local/bin"' ;;
+    */bash)
+      file=$HOME/.bashrc
+      if [ "$1" = darwin ]; then # Terminal opens login shells, which read the first of these
+        file=$HOME/.bash_profile
+        for name in .bash_profile .bash_login .profile; do
+          if [ -f "$HOME/$name" ]; then file=$HOME/$name && break; fi
+        done
+      fi
+      ;;
+    *) file=$HOME/.profile ;;
+  esac
+  if ! grep -qsF "$line" "$file"; then
+    mkdir -p "$(dirname "$file")"
+    printf '\n%s\n' "$line" >>"$file"
+    echo "Added ~/.local/bin to your PATH in $file"
+  fi
 }
 
 fail() {
