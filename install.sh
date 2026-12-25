@@ -55,8 +55,10 @@ main() {
   echo "Installed $("$dir/tg$ext" --version) to $dir/tg$ext"
 
   if [ "$os" = windows ]; then # links are copies there, and would miss updates
-    printf '#!/bin/sh\nexec "${0%%/*}/tg.exe" "$@"\n' >"$dir/tg-cli"
-    chmod +x "$dir/tg-cli"
+    if [ ! -e "$dir/tg-cli" ]; then
+      printf '#!/bin/sh\nexec "${0%%/*}/tg.exe" "$@"\n' >"$dir/tg-cli"
+      chmod +x "$dir/tg-cli"
+    fi
   else
     link "$dir/tg" "$dir/tg-cli" || true
   fi
