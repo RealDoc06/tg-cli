@@ -90,7 +90,8 @@ link() {
 link_on_path() {
   local place
   for place in "$HOME/bin" /opt/homebrew/bin /usr/local/bin; do
-    if on_path "$place" && [ -w "$place" ] && link "$1" "$place/tg"; then
+    if on_path "$place" && [ -w "$place" ] && link "$1" "$place/tg" &&
+      [ "$(command -v tg)" = "$place/tg" ]; then # not hidden by another tg
       link "$1" "$place/tg-cli" || true
       echo "Linked it from $place"
       return
@@ -107,8 +108,8 @@ add_to_path() {
     */fish) file=${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/tg.fish line='fish_add_path "$HOME/.local/bin"' ;;
     */bash)
       file=$HOME/.bashrc
-      if [ "$1" = darwin ]; then # Terminal opens login shells, which read the first of these
-        file=$HOME/.bash_profile
+      if [ "$1" = darwin ]; then file=$HOME/.bash_profile; fi
+      if [ "$1" != linux ]; then # terminals open login shells, which read the first of these
         for name in .bash_profile .bash_login .profile; do
           if [ -f "$HOME/$name" ]; then file=$HOME/$name && break; fi
         done
@@ -116,7 +117,7 @@ add_to_path() {
       ;;
     *) file=$HOME/.profile ;;
   esac
-  if ! grep -qsF "$line" "$file"; then
+  if ! grep -qsFx "$line" "$file"; then
     mkdir -p "$(dirname "$file")"
     printf '\n%s\n' "$line" >>"$file"
     echo "Added ~/.local/bin to your PATH in $file"

@@ -26,7 +26,9 @@ if (-not $want -or $want -ne $got) {
     throw "checksum mismatch for $asset"
 }
 Move-Item -Force $download $target
-Set-Content (Join-Path $dir 'tg-cli.cmd') '@"%~dp0tg.exe" %*' -Encoding Ascii
+# A copy, not a .cmd wrapper: cmd would run what follows an & in a message. Each
+# of the two updates itself when it is used.
+Copy-Item -Force $target (Join-Path $dir 'tg-cli.exe')
 
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 if (($userPath -split ';') -notcontains $dir) {
