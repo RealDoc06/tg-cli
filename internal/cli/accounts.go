@@ -97,9 +97,9 @@ func describeUser(u *config.User) string {
 	case u == nil:
 		return "not logged in"
 	case u.Username != "":
-		return u.Name + " @" + u.Username
+		return inline(u.Name) + " @" + u.Username
 	}
-	return u.Name
+	return inline(u.Name)
 }
 
 func (a *app) accountsCmd() *command {
@@ -411,7 +411,7 @@ func (a *app) printConfig(account string) error {
 	}
 	fmt.Println("sends to   only these chats:")
 	for _, chat := range entry.SendTo {
-		fmt.Printf("           %d  %s\n", chat.ID, chat.Title)
+		fmt.Printf("           %d  %s\n", chat.ID, inline(chat.Title))
 	}
 	return nil
 }

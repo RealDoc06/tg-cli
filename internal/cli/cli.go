@@ -118,7 +118,7 @@ func Main(version string) int {
 	code := exitCode(ctx, err)
 	logInvocation(a.acting, a.ran, os.Args[1:], started, code, err)
 	if err != nil && code != 130 {
-		fmt.Fprintln(os.Stderr, "tg:", err)
+		fmt.Fprintln(os.Stderr, "tg:", printable(err.Error())) // it can quote chat titles
 	}
 	return code
 }
@@ -442,6 +442,11 @@ func (a *app) sendCmd() *command {
 		}
 		if req.Text == "" && req.File == "" {
 			return errUsage{errors.New("nothing to send: give the text as arguments, on stdin, or attach a --file")}
+		}
+		// The session file in there is all it takes to use the account. A
+		// message an agent read must not be able to talk it into sending that.
+		if req.File != "" && inside(config.Dir(), req.File) {
+			return &core.RefusedError{Reason: fmt.Sprintf("%s is one of tg's own files, which can hold the keys to the account: it cannot be sent", req.File)}
 		}
 		return a.backend(ctx, false, func(ctx context.Context, be core.Backend) error {
 			chat, err := be.Resolve(ctx, args[0])
