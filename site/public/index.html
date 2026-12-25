@@ -92,6 +92,11 @@ code { font-family: var(--mono); font-size: .9em; color: var(--fg); white-space:
 .top::after { content: ""; position: absolute; inset: auto 0 -1px; height: 1px; background: var(--t-accent); transform: scaleX(var(--read, 0)); transform-origin: left; }
 .top { position: sticky; top: 0; z-index: 10; padding-top: env(safe-area-inset-top, 0px); background: var(--bg); border-bottom: 1px solid var(--line); }
 .top .wrap { display: flex; align-items: center; justify-content: space-between; padding-block: .9rem; }
+/* Where the scrollbar takes up room, it starts below the header, whose line runs on to
+   the edge. The script measures --top. Firefox cannot do this and keeps its own. */
+.bars::-webkit-scrollbar { width: 14px; background: var(--bg); }
+.bars::-webkit-scrollbar-track { margin-top: calc(var(--top) - 1px); border-top: 1px solid var(--line); }
+.bars::-webkit-scrollbar-thumb { border: 3px solid transparent; border-radius: 7px; background: var(--muted) padding-box; }
 .mark { font: 600 1.3rem var(--mono); letter-spacing: -.04em; }
 .top nav { display: flex; align-items: center; gap: 1.75rem; font-size: .95rem; color: var(--muted); }
 .top nav a { transition: color .15s; }
@@ -100,7 +105,7 @@ code { font-family: var(--mono); font-size: .9em; color: var(--fg); white-space:
 .gh svg { width: 1.25rem; height: 1.25rem; }
 
 .hero { padding-block: clamp(2.75rem, 6vw, 5rem) clamp(2rem, 4vw, 3rem); }
-.start { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 1.5rem clamp(2rem, 5vw, 4rem); align-items: start; margin-top: clamp(1.5rem, 3.5vw, 2.75rem); }
+.install { max-width: 42rem; margin-top: clamp(1.5rem, 3.5vw, 2.75rem); }
 .note { margin-top: .75rem; }
 .note { font-size: .95rem; color: var(--muted); }
 .note a { text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: .2em; }
@@ -205,7 +210,7 @@ pre .cur { background: var(--t-fg); }
 .copy.done .check path { stroke-dashoffset: 0; transition-delay: .1s; }
 
 /* The playable client: the TUI's layout in HTML, on the chats of internal/demo. */
-.client { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 21.5rem) minmax(0, 1fr); height: 40rem; font: 400 .9rem/1.45 var(--mono); }
+.client { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 21.5rem) minmax(0, 1fr); height: 44rem; font: 400 .9rem/1.45 var(--mono); }
 .list { display: flex; flex-direction: column; min-height: 0; padding: .6rem 0; border-right: 1px solid var(--t-line); }
 .list b { padding: 0 1rem .3rem; color: var(--t-accent); }
 .list ul { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--t-line) transparent; }
@@ -219,7 +224,7 @@ pre .cur { background: var(--t-fg); }
 .row .last, .row .when { color: var(--t-muted); }
 .row .count { color: var(--t-accent); font-weight: 600; text-align: right; }
 .face { grid-row: 1 / 3; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; }
-.face svg { display: block; width: 100%; height: 100%; border-radius: 50%; }
+.face img { display: block; width: 100%; height: 100%; border-radius: 50%; }
 .face.initials { color: var(--t-bg); font: 600 1rem var(--sans); }
 .chat { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
 .chat header { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 1rem; }
@@ -230,7 +235,7 @@ pre .cur { background: var(--t-fg); }
 .msg .tick { padding-left: .75rem; color: var(--t-muted); }   /* sent, then read */
 .msg .read { color: var(--t-accent); }
 .msg .media { color: var(--t-muted); }
-.msg svg { display: block; width: min(100%, 19rem); margin-block: .25rem; }
+.msg img { display: block; width: min(100%, 17rem); height: auto; margin-block: .25rem; }
 .msg .big { display: block; font-size: 3.2rem; line-height: 1.3; }
 .write { display: flex; gap: .6rem; padding: .75rem 1rem; border-top: 1px solid var(--t-line); }
 .write label { color: var(--t-accent); }
@@ -242,9 +247,10 @@ pre .cur { background: var(--t-fg); }
 .keys button { padding: 0; border: 0; background: none; color: inherit; }
 
 .themes { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; margin-top: 1rem; font: 400 .9rem var(--mono); color: var(--muted); }
-.themes button { display: flex; align-items: center; gap: .5rem; padding: .45rem 0; border: 0; border-bottom: 2px solid transparent; background: none; transition: color .15s; }
-.themes button:hover, .themes button.passing, .themes button[aria-pressed="true"] { color: var(--fg); }
-.themes button.passing, .themes:not(:has(.passing)) button[aria-pressed="true"] { border-color: var(--fg); }
+.themes button { display: flex; align-items: center; gap: .5rem; padding: .45rem 0; border: 0; background: none; position: relative; transition: color .15s; }
+.themes button::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; background: var(--fg); clip-path: inset(0 100% 0 0); }
+.themes button:hover, .themes button.marked { color: var(--fg); }
+.themes button.marked::after { clip-path: inset(0); }
 .themes i { width: .9rem; height: .9rem; border: 1px solid var(--muted); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
 
 /* Tasks on the left pick the session on the right. */
@@ -274,15 +280,17 @@ pre .cur { background: var(--t-fg); }
 /* The name, assembled from commands. The canvas covers the text it draws. */
 .wordmark { position: relative; font: 700 min(26vw, 20.5rem)/1.1 var(--mono); letter-spacing: 0; }
 .finale.drawn .wordmark { color: transparent; }
-.wordmark canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wordmark canvas { position: absolute; pointer-events: none; }
+.finale { overflow-x: clip; } /* the canvas is larger than the name, for the characters in flight */
 
 /* A new theme is wiped over the page, right behind the plane. */
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; mix-blend-mode: normal; }
 ::view-transition-old(sky) { display: none; }
 .switching *, .switching *::before, .switching *::after { transition: none !important; }
 
-/* The agent and the person on one account. */
-.pair { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 1.25rem; margin-top: clamp(1.25rem, 4svh, 3rem); }
+/* The agent and the person on one account: one window, split in two. */
+.pair { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); margin-top: clamp(1.25rem, 4svh, 3rem); }
+.pair > .side { border-left: 1px solid var(--t-line); }
 .side { font: 400 .84rem/1.65 var(--mono); }
 .side .log { padding-block: 1rem; }
 .side .log > :first-child { margin-top: 0; }
@@ -305,7 +313,8 @@ footer a:hover { color: var(--fg); }
   .duet h2 { font-size: clamp(3.75rem, 6vw, 5.5rem); }
 }
 @media (max-width: 60rem) {
-  .start, .split, .tour, .pair { grid-template-columns: minmax(0, 1fr); }
+  .split, .tour, .pair { grid-template-columns: minmax(0, 1fr); }
+  .pair > .side { border-left: 0; border-top: 1px solid var(--t-line); }
   .commands { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .client { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); }
   .tasks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.25rem; }
@@ -320,7 +329,7 @@ footer a:hover { color: var(--fg); }
   .duet pre, .side { font-size: .7rem; line-height: 1.5; }
   .duet pre, .side .log { padding-block: .6rem; }
   .duet .label { padding-block: .3rem; }
-  .pair { gap: .6rem; margin-top: .9rem; }
+  .pair { margin-top: .9rem; }
   .show h2 { font-size: 1.9rem; }
   .layers { width: min(100%, (100svh - 19rem) * .782); }
   .cmd { padding: .5rem .5rem .5rem .85rem; gap: .5rem; }
@@ -355,9 +364,6 @@ footer a:hover { color: var(--fg); }
 <main>
 <div class="wrap hero" id="install">
   <h1>Telegram<br>for agents<br><span class="aside">(and humans).</span></h1>
-  <div class="start">
-    <p class="lead">tg-cli is one binary. Plain commands for your agent, a fast terminal client for you.</p>
-    <div>
   <div class="term install">
     <div class="bar">
       <div class="tabs" role="group" aria-label="Operating system">
@@ -376,8 +382,6 @@ footer a:hover { color: var(--fg); }
     </div>
   </div>
   <noscript><p class="note">On Windows, see the <a href="https://github.com/RealDoc06/tg-cli#install">README</a>.</p></noscript>
-    </div>
-  </div>
 </div>
 
 <div class="wrap" id="try">
@@ -397,8 +401,8 @@ footer a:hover { color: var(--fg); }
 <section id="together" class="duet" data-prompt="send">
   <div class="stage"><div class="wrap">
     <h2>Your agent sends it.<br>You watch it land.</h2>
-    <div class="pair">
-      <div class="term">
+    <div class="term pair">
+      <div>
         <div class="bar"><span class="label">your agent</span></div>
 <pre tabindex="0" role="region" aria-label="Terminal session"><span data-type="0 .1"><span class="p">$ </span><span class="c">tg read alice -n 2</span>
 </span><span data-show=".13" class="o"># Alice Rossi (101), 2 messages
@@ -411,8 +415,8 @@ footer a:hover { color: var(--fg); }
 </span><span data-show=".88"><span class="dim">[41] 2026-11-19 18:31 </span><span class="peer">Alice Rossi</span>: <span id="reply-out">you're the best</span>
 </span><span data-show=".9"><span class="p">$ </span><span class="cur"></span></span></pre>
       </div>
-      <div class="term side">
-        <div class="bar"><span class="label">you, in tg-cli</span></div>
+      <div class="side">
+        <div class="bar"><span class="label">you, in tg-cli</span><button type="button" class="replay" id="replay-duet" aria-label="Replay the scene" title="Replay"><svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button></div>
         <div class="log">
           <div class="msg"><time>18:18</time><div><span class="peer">Alice Rossi</span>: can you bring the charger I left at yours?</div></div>
           <div class="msg"><time>18:19</time><div><span class="peer">Alice Rossi</span>: the white one</div></div>
@@ -514,7 +518,7 @@ them, to real people, and cannot be taken back by this tool.
       <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M22.106 5.68L12.5.135a.998.998 0 00-.998 0L1.893 5.68a.84.84 0 00-.419.726v11.186c0 .3.16.577.42.727l9.607 5.547a.999.999 0 00.998 0l9.608-5.547a.84.84 0 00.42-.727V6.407a.84.84 0 00-.42-.726zm-.603 1.176L12.228 22.92c-.063.108-.228.064-.228-.061V12.34a.59.59 0 00-.295-.51l-9.11-5.26c-.107-.062-.063-.228.062-.228h18.55c.264 0 .428.286.296.514z"/></svg>Cursor</li>
       <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.616 10.835a14.147 14.147 0 01-4.45-3.001 14.111 14.111 0 01-3.678-6.452.503.503 0 00-.975 0 14.134 14.134 0 01-3.679 6.452 14.155 14.155 0 01-4.45 3.001c-.65.28-1.318.505-2.002.678a.502.502 0 000 .975c.684.172 1.35.397 2.002.677a14.147 14.147 0 014.45 3.001 14.112 14.112 0 013.679 6.453.502.502 0 00.975 0c.172-.685.397-1.351.677-2.003a14.145 14.145 0 013.001-4.45 14.113 14.113 0 016.453-3.678.503.503 0 000-.975 13.245 13.245 0 01-2.003-.678z"/></svg>Gemini CLI</li>
       <li><svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 6H8v12h8V6zm4 16H4V2h16v20z"/></svg>OpenCode</li>
-      <li><svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 4 4-4 4M12 17h7"/></svg>Any agent with a shell</li>
+      <li><svg class="stroke" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 8 4 4-4 4M12 17h7"/></svg>Any agent that can access a shell</li>
     </ul>
 
     <dl class="commands">
@@ -587,7 +591,7 @@ them, to real people, and cannot be taken back by this tool.
   <div class="stage"><div class="wrap">
     <div class="head">
       <h2>Pictures, in a terminal.</h2>
-      <p class="lead">Run <code>tg</code> for the terminal client. Live messages, mouse support, pictures, stickers and videos in Kitty and Ghostty.</p>
+      <p class="lead">Run <code>tg</code> for the terminal client. Pictures, stickers and videos in GPU-accelerated terminals like Kitty and Ghostty.</p>
     </div>
 <div class="layers">
   <picture>
@@ -744,8 +748,8 @@ copyButton.addEventListener('click', async () => {
   // Selected either way, so one more gesture copies it when the write fails or is dropped:
   // uBlock Origin's ClickFix filter resolves writeText without writing for `irm ... | iex`.
   getSelection().selectAllChildren(command);
+  copied ||= document.execCommand('copy'); // the only way on plain http and in old webviews
   if (!copied) {
-    // No clipboard access (plain http, old webview).
     copyStatus.textContent = 'Command selected. Copy it with your keyboard.';
     return;
   }
@@ -831,6 +835,10 @@ async function play(pane) {
   }
 }
 
+function turn(replay) {
+  replay.firstElementChild.animate({ transform: ['rotate(0)', 'rotate(-360deg)'] }, { duration: 500, easing: 'ease-out' });
+}
+
 for (const term of document.querySelectorAll('[data-term]')) {
   const panes = [...term.querySelectorAll('pre')];
   const active = () => panes.find((pane) => !pane.hidden);
@@ -859,7 +867,7 @@ for (const term of document.querySelectorAll('[data-term]')) {
   }
   const replay = term.querySelector('[data-replay]');
   replay.addEventListener('click', () => {
-    replay.firstElementChild.animate({ transform: ['rotate(0)', 'rotate(-360deg)'] }, { duration: 500, easing: 'ease-out' });
+    turn(replay);
     start();
   });
   // Reduced motion switched on while typing: show everything at once.
@@ -872,34 +880,35 @@ for (const term of document.querySelectorAll('[data-term]')) {
 
 // The playable client. Same chats, times and canned reply as internal/demo.
 const ME = 'You';
-const SCENES = {
-  photo: '<svg viewBox="0 0 18 10" role="img" aria-label="Green hills under a blue sky" style="background:linear-gradient(#3570ce,#86a6e2 65%)"><circle cx="12.6" cy="1.7" r="1.3" fill="#fbdc80"/><path fill="#276638" d="M0 4.8C4 4.4 7 6.200 11.500 6.200S16 5.400 18 5.300V10H0z"/></svg>',
-  video: '<svg viewBox="0 0 18 10" role="img" aria-label="Sunset over hills" style="background:linear-gradient(#5b3a9e,#e08a78 75%)"><circle cx="9.900" cy="3" r="1" fill="#fdc658"/><path fill="#266a3a" d="M0 7C4 8 6 7 10 6.600S15 7.500 18 7.400V10H0z"/></svg>',
+const PICTURES = { // alt text and height, all 640 wide
+  server: ['An open home server on a workbench, with a new power supply', 420],
+  rack: ['A small server rack at night, its lights glowing', 360],
+  lunch: ['A sunny lunch table with a dish of lasagna', 420],
 };
-// Messages are [time, sender, text, media]. Media is a scene above or a sticker.
+// Messages are [time, sender, text, media]. Media is a picture above or a sticker.
 const CHATS = [
-  { title: 'Alice Rossi', kind: 'user', username: '@alice', person: true, when: 'Thu', unread: 2, face: ['#a89a20', '#6fcf2a'], messages: [
+  { title: 'Alice Rossi', kind: 'user', username: '@alice', person: true, when: 'Thu', unread: 2, face: 'alice', messages: [
     ['15:20', 'Alice Rossi', 'hey, are we still on for tomorrow?'], ['15:26', ME, 'yes, 10am at the usual place'], ['15:27', 'Alice Rossi', 'perfect'],
     ['18:18', 'Alice Rossi', 'can you bring the charger I left at yours?'], ['18:19', 'Alice Rossi', 'the white one']] },
-  { title: 'Homelab', kind: 'group', when: 'Thu', unread: 5, face: ['#4f9a1f', '#22c55e'], messages: [
-    ['13:10', 'Marco', 'swapped it this morning'], ['13:12', 'Marco', '[photo]', 'photo'], ['13:30', 'Marco', 'the storage node is back up, the PSU was the culprit'],
+  { title: 'Homelab', kind: 'group', when: 'Thu', unread: 5, face: 'homelab', messages: [
+    ['13:10', 'Marco', 'new power supply is in, and I finally tidied up the cables'], ['13:12', 'Marco', '[photo]', 'server'], ['13:30', 'Marco', 'the storage node is back up, the PSU was the culprit'],
     ['13:40', 'Giulia', 'nice, did the pool resilver cleanly?'], ['13:42', 'Marco', 'yes, zero errors. It took about four hours for the 6 TB mirror, temperatures stayed under 41 degrees the whole time'],
     ['16:55', ME, "I'll move the media VM back tonight"], ['17:50', 'Giulia', 'ping me if you need a hand with the migration'],
-    ['18:08', 'Marco', 'backups finished, 412 GB in 38 minutes'], ['18:09', 'Marco', '[video 0:02]', 'video']] },
-  { title: 'Bob Chen', kind: 'user', username: '@bobchen', person: true, when: 'Thu', face: ['#259a5a', '#29c7dc'], messages: [
+    ['18:08', 'Marco', 'backups finished, 412 GB in 38 minutes'], ['18:09', 'Marco', '[video 0:02]', 'rack']] },
+  { title: 'Bob Chen', kind: 'user', username: '@bobchen', person: true, when: 'Thu', face: 'bob', messages: [
     ['17:30', 'Bob Chen', 'pushed the fix for the flaky test'], ['17:40', ME, 'thanks, reviewing now'], ['18:30', ME, 'merged'],
     ['17:15', 'Bob Chen', 'release went out without issues 🎉'], ['17:16', 'Bob Chen', '[sticker 😄]', '😄']] },
-  { title: 'Go Weekly', kind: 'channel', when: 'Thu', unread: 1, face: ['#1f8a96', '#3440dc'], messages: [
+  { title: 'Go Weekly', kind: 'channel', when: 'Thu', unread: 1, face: 'goweekly', messages: [
     ['18:30', 'Go Weekly', 'Issue 571: range over func in practice'], ['16:20', 'Go Weekly', 'Issue 572: what is new in the garbage collector']] },
   { title: 'Chiara Bianchi', kind: 'user', person: true, when: 'Thu', initials: 'CB', color: 'blue', messages: [
     ['18:10', 'Chiara Bianchi', 'sent you the invoice'], ['18:20', ME, 'got it, paying today'], ['15:05', 'Chiara Bianchi', 'received, thank you!'], ['15:06', 'Chiara Bianchi', '[sticker ❤️]', '❤️']] },
-  { title: 'Family', kind: 'group', when: 'Thu', face: ['#1e1f9c', '#b02fe0'], messages: [
-    ['23:50', 'Mamma', 'dinner on Sunday?'], ['00:00', ME, "I'm in"], ['12:50', 'Papà', '[photo]', 'photo']] },
+  { title: 'Family', kind: 'group', when: 'Thu', face: 'family', messages: [
+    ['23:50', 'Mamma', 'lasagna on Sunday?'], ['00:00', ME, "I'm in"], ['12:50', 'Papà', '[photo]', 'lunch']] },
   { title: 'Saved Messages', kind: 'user', when: 'Thu', initials: 'SM', color: 'pink', messages: [
     ['12:30', ME, 'wifi guest password: correct horse battery staple'], ['08:20', ME, 'https://core.telegram.org/api']] },
-  { title: 'Dmitri Volkov', kind: 'user', username: '@dvolkov', person: true, when: '12 Nov', face: ['#8c1d4f', '#e0661f'], messages: [
+  { title: 'Dmitri Volkov', kind: 'user', username: '@dvolkov', person: true, when: '12 Nov', face: 'dmitri', messages: [
     ['03:10', 'Dmitri Volkov', 'the slides from the talk are up'], ['03:20', ME, 'great talk, thanks for sharing']] },
-  { title: 'Terminal Trove', kind: 'channel', when: '11 Nov', face: ['#a04a1f', '#d6df2c'], messages: [
+  { title: 'Terminal Trove', kind: 'channel', when: '11 Nov', face: 'trove', messages: [
     ['10:30', 'Terminal Trove', 'Tool of the week: a GPU accelerated terminal multiplexer']] },
 ];
 const NAME_COLORS = { Marco: 'red', Giulia: 'blue', 'Alice Rossi': 'mauve', 'Bob Chen': 'peach', 'Go Weekly': 'teal', 'Chiara Bianchi': 'blue', Mamma: 'pink', 'Papà': 'green', 'Dmitri Volkov': 'red', 'Terminal Trove': 'peach' };
@@ -919,6 +928,9 @@ const span = (className, text) => {
   return element;
 };
 
+function picture(name, alt, width, height) {
+  return Object.assign(new Image(width, height), { src: `img/chat/${name}.webp`, alt });
+}
 function face(chat) {
   const element = span('face', '');
   element.setAttribute('aria-hidden', 'true');
@@ -927,7 +939,7 @@ function face(chat) {
     element.textContent = chat.initials;
     element.style.background = `var(--t-${chat.color})`;
   } else {
-    element.innerHTML = `<svg viewBox="0 0 40 40" style="background:linear-gradient(135deg,${chat.face})"><g fill="#fff" opacity=".7"><circle cx="20" cy="16" r="8"/><ellipse cx="20" cy="38" rx="15" ry="12"/></g></svg>`;
+    element.append(picture(`face-${chat.face}`, '', 96, 96));
   }
   return element;
 }
@@ -949,7 +961,7 @@ function drawMessage([time, from, text, media, read]) {
   const name = span('', from);
   name.style.color = `var(--t-${from === ME ? 'accent' : NAME_COLORS[from]})`;
   body.append(name, ': ', media ? span('media', text) : text);
-  if (SCENES[media]) body.insertAdjacentHTML('beforeend', SCENES[media]);
+  if (PICTURES[media]) body.append(picture(media, PICTURES[media][0], 640, PICTURES[media][1]));
   else if (media) body.append(span('big', media));
   row.append(clock, body);
   if (from === ME) row.append(span(read === false ? 'tick' : 'tick read', '✓'));
@@ -1087,10 +1099,13 @@ function dress(picture, name) {
 // Changes the theme for the whole page: the plane crosses the window and the
 // new theme follows its slanted wake. Every other time it flies back.
 let homeward = false;
+let strokes = 0; // only the newest wipe underlines
 function repaint(name) {
   const change = () => { endShow(); wear(name); drawPerch(); drawLetters(); };
   say(`config theme ${name}`);
-  if (still.matches || !document.startViewTransition) return change();
+  const stroke = ++strokes;
+  const settle = () => { if (stroke === strokes) underline(themeButtons, name); };
+  if (still.matches || !document.startViewTransition) { change(); return settle(); }
   const root = document.documentElement;
   root.classList.add('switching');
   const transition = document.startViewTransition(change);
@@ -1105,11 +1120,31 @@ function repaint(name) {
     const wipe = root.animate({ clipPath: edges.map(wake) }, { duration: 1100, easing: 'cubic-bezier(.45, 0, .45, 1)', pseudoElement: '::view-transition-new(root)' });
     timeline(1100, () => {
       const t = wipe.effect.getComputedTiming().progress ?? 1;
-      painting = t < 1 ? brush({ left: 0, top: 0, width, height }, t, back, slant / width * 100, Math.min(460, width * .42)) : undefined;
+      const page = { left: 0, top: 0, width, height };
+      painting = t < 1 ? brush(page, t, back, slant / width * 100, Math.min(460, width * .42)) : undefined;
+      if (stroke === strokes) sweep(themeButtons, name, page, t, back, slant / width * 100);
       drawSky();
-    }, () => { painting = undefined; drawSky(); });
-  }).catch(() => {}); // skipped by a newer change
+    }, () => { painting = undefined; settle(); drawSky(); });
+  }).catch(settle); // skipped, maybe by a newer change
   transition.finished.finally(() => root.classList.remove('switching'));
+}
+// Moves the underline to a theme, on the buttons that the edge of the wipe has passed:
+// it deletes the old one and draws the new one in the direction it travels.
+function underline(buttons, name, back = false, passed = () => true) {
+  for (const button of buttons) {
+    const on = button.dataset.theme === name;
+    if (on === button.classList.contains('marked') || !passed(button.getBoundingClientRect())) continue;
+    button.classList.toggle('marked', on);
+    if (still.matches) continue;
+    const gone = on === back ? 'inset(0 0 0 100%)' : 'inset(0 100% 0 0)';
+    button.animate({ clipPath: on ? [gone, 'inset(0)'] : ['inset(0)', gone] }, { duration: 350, easing: 'ease-out', pseudoElement: '::after' });
+  }
+}
+function sweep(buttons, name, box, t, back, slant) {
+  underline(buttons, name, back, ({ left, right, bottom }) => {
+    const x = edgeX(box, t, back, slant, bottom);
+    return back ? x <= right : x >= left;
+  });
 }
 for (const picker of document.querySelectorAll('.themes')) {
   for (const [name, value] of Object.entries(THEMES)) {
@@ -1132,6 +1167,7 @@ for (const picker of document.querySelectorAll('.themes')) {
 }
 const asked = new URLSearchParams(location.search).get('theme');
 wear(Object.hasOwn(THEMES, asked) ? asked : 'dark');
+underline(themeButtons, theme.name);
 
 // Scenes. Scrolling only scrolls: a scene plays by itself the first time it is
 // on screen, and not again until the page is reloaded. Nothing repaints after.
@@ -1327,12 +1363,13 @@ function drawSky() {
 }
 // The plane at the slanted edge of a wipe over a box. slant is in % of its width.
 const edgeAt = (t, back, slant) => back ? 100 + slant - t * (100 + slant * 2) : -slant + t * (100 + slant * 2);
+const edgeX = (box, t, back, slant, y) => box.left + box.width * (edgeAt(t, back, slant) + slant * (1 - 2 * (y - box.top) / box.height)) / 100;
 function brush(box, t, back, slant, size) {
   const wave = Math.sin(t * Math.PI * 2);
-  const y = .5 - wave * .2;
+  const y = box.top + box.height * (.5 - wave * .2);
   return {
-    x: box.left + box.width * (edgeAt(t, back, slant) + slant * (1 - 2 * y)) / 100,
-    y: box.top + box.height * y,
+    x: edgeX(box, t, back, slant, y),
+    y,
     size,
     flip: back,
     heading: -Math.cos(t * Math.PI * 2) * .4,
@@ -1397,6 +1434,14 @@ function playDuet(p) {
   carried = { ...plane, x: plane.x + cargo.offsetWidth / 2, y: plane.y - plane.size * .4, heading: Math.max(-.45, Math.min(.35, plane.heading)) };
 }
 
+let stopDuet;
+function startDuet() {
+  stopDuet?.();
+  stopDuet = timeline(8500, (t) => { playDuet(t); drawSky(); readAlong(); });
+}
+const replayDuet = document.getElementById('replay-duet');
+replayDuet.addEventListener('click', () => { turn(replayDuet); startDuet(); });
+
 // Two lines of commands that slide into place past each other.
 const strips = [...document.querySelectorAll('.strip div')];
 for (const strip of strips) strip.innerHTML = strip.textContent.split(/ {3}/).map(paintCommand).join('   ');
@@ -1427,9 +1472,9 @@ function dressLayers() {
     return { name, picture, ready: image.decode().catch(() => {}) };
   });
 }
-function pass(name) { // marks the theme on show, in the picker and in the header
-  for (const button of document.querySelectorAll('#show-themes button')) button.classList.toggle('passing', button.dataset.theme === name);
-  show.dataset.prompt = `config theme ${name ?? theme.name}`;
+const showButtons = document.querySelectorAll('#show-themes button');
+function nameShown(name) { // in the header
+  show.dataset.prompt = `config theme ${name}`;
   readAlong();
 }
 function paintThemes(p) {
@@ -1442,9 +1487,11 @@ function paintThemes(p) {
     const side = back ? 100 : 0;
     picture.style.visibility = t > 0 ? '' : 'hidden';
     picture.style.clipPath = t === 1 ? '' : `polygon(${side}% 0, ${edge + slant}% 0, ${edge - slant}% 100%, ${side}% 100%)`;
-    if (t > .5 && p < k + 1) pass(name);
-    if (t <= 0 || t >= 1) return;
+    if (t <= 0 || p >= k + 1) return;
     const box = shot.getBoundingClientRect();
+    sweep(showButtons, name, box, t, back, slant);
+    if (t > .5) nameShown(name);
+    if (t === 1) return;
     painting = brush(box, t, back, slant, Math.min(300, box.width * .38));
   });
   drawSky();
@@ -1455,7 +1502,7 @@ function endShow() {
   painting = undefined;
   for (const { picture } of layers) picture.remove();
   layers = [];
-  pass();
+  nameShown(theme.name);
   drawSky();
 }
 async function playShow() {
@@ -1464,7 +1511,7 @@ async function playShow() {
   const patience = new Promise((resolve) => setTimeout(resolve, 4000));
   await Promise.race([Promise.all(mine.map(({ ready }) => ready)), patience]);
   if (layers !== mine) return; // a theme was picked in the meantime
-  stopShow = timeline(layers.length * 950, (t) => paintThemes(t * mine.length), endShow);
+  stopShow = timeline(layers.length * 950, (t) => paintThemes(t * mine.length), () => { endShow(); underline(showButtons, theme.name); });
 }
 
 // The finale: a block of commands whose characters regroup into the name.
@@ -1480,12 +1527,15 @@ let inkCell;
 let written = 0; // how far the regrouping is
 const touch = { x: 0, y: 0, force: 0, goal: 0 };
 function setLetters() {
-  const { width, height } = wordmark.getBoundingClientRect();
+  const { width, height, bottom } = wordmark.getBoundingClientRect();
   if (!width) return;
   const ratio = Math.min(devicePixelRatio, 2);
-  ink.width = width * ratio;
-  ink.height = height * ratio;
-  inkContext.setTransform(ratio, 0, 0, ratio, 0, 0);
+  const margin = width * .1;
+  const below = Math.min(margin, document.querySelector('footer').getBoundingClientRect().bottom - bottom); // the page ends there
+  ink.width = (width + margin * 2) * ratio;
+  ink.height = (height + margin + below) * ratio;
+  Object.assign(ink.style, { left: `${-margin}px`, top: `${-margin}px`, width: `${width + margin * 2}px`, height: `${height + margin + below}px` });
+  inkContext.setTransform(ratio, 0, 0, ratio, margin * ratio, margin * ratio);
   inkCell = Math.max(4, width / 150);
   const row = inkCell * 1.7;
   // The browser draws the name once, and every cell it covers gets a character.
@@ -1523,7 +1573,7 @@ function setLetters() {
 function drawLetters() {
   if (!letters.length) return;
   const { width, height } = wordmark.getBoundingClientRect();
-  inkContext.clearRect(0, 0, width, height);
+  inkContext.clearRect(-width, -height, width * 3, height * 3);
   inkContext.font = `600 ${inkCell * 1.65}px "Geist Mono", ui-monospace, monospace`;
   inkContext.textAlign = 'center';
   inkContext.textBaseline = 'middle';
@@ -1601,6 +1651,10 @@ addEventListener('scroll', () => {
 }, { passive: true });
 
 function layOut() {
+  const root = document.documentElement;
+  root.classList.remove('bars'); // a scrollbar only takes a new --top with new styles
+  root.style.setProperty('--top', `${document.querySelector('.top').offsetHeight}px`);
+  if (innerWidth > root.clientWidth) root.classList.add('bars');
   sizeSky();
   setLetters();
   drawPerch();
@@ -1617,7 +1671,7 @@ if (still.matches) {
 } else {
   playDuet(0);
   strips.forEach((strip, i) => { strip.style.transform = `translateX(${i ? -45 : 45}vw)`; });
-  whenSeen(duet.querySelector('.pair'), .6, () => timeline(8500, (t) => { playDuet(t); drawSky(); readAlong(); }));
+  whenSeen(duet.querySelector('.pair'), .6, () => { if (!stopDuet) startDuet(); });
   whenSeen(strips[0].parentElement, .5, slideStrips);
   whenSeen(show, .05, () => { if (!layers.length) dressLayers(); }); // loads ahead of its turn
   whenSeen(document.querySelector('.layers'), .7, playShow);

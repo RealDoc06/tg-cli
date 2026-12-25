@@ -8,13 +8,11 @@ import (
 	"cmp"
 	"compress/gzip"
 	"context"
-	_ "embed"
+	"embed"
 	"fmt"
 	"image"
-	"image/color"
 	_ "image/jpeg" // the video's still
 	"image/png"
-	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -40,6 +38,9 @@ type Backend struct {
 
 // channelBase is where supergroup IDs start, as on Telegram.
 const channelBase = 1_000_000_000_300
+
+// familyID is the chat with the photo of the lunch.
+const familyID = -202
 
 var self = core.User{ID: 1000, Name: "Sam Taylor", Username: "samt", Phone: "15550100"}
 
@@ -77,7 +78,7 @@ var fixtures = []fixture{
 		"1690|Marco|yes, twice this week. I think the power supply is on its way out",
 		"1685||I have a spare 450W one, I can bring it over tomorrow",
 		"1680|Giulia|that would be great, thanks",
-		"320|Marco|swapped it this morning",
+		"320|Marco|new power supply is in, and I finally tidied up the cables",
 		"318|Marco|[photo]",
 		"300|Marco|the storage node is back up, the PSU was the culprit",
 		"290|Giulia|nice, did the pool resilver cleanly?",
@@ -104,8 +105,8 @@ var fixtures = []fixture{
 		"205|Chiara Bianchi|received, thank you!",
 		"204|Chiara Bianchi|[sticker ❤️]",
 	}},
-	{core.Chat{ID: -202, Kind: core.KindGroup, Title: "Family", PhotoID: 5}, []string{
-		"4000|Mamma|dinner on Sunday?",
+	{core.Chat{ID: familyID, Kind: core.KindGroup, Title: "Family", PhotoID: 5}, []string{
+		"4000|Mamma|lasagna on Sunday?",
 		"3990||I'm in",
 		"340|Papà|[photo]",
 	}},
@@ -360,27 +361,25 @@ func (b *Backend) Search(_ context.Context, q core.SearchQuery) ([]core.Message,
 	return out, nil
 }
 
-// Avatar paints a deterministic gradient so image rendering can be exercised.
+// Avatar returns the chat's picture, a file named after its PhotoID.
 func (b *Backend) Avatar(_ context.Context, chat core.Chat) ([]byte, error) {
 	if chat.PhotoID == 0 {
 		return nil, fmt.Errorf("chat %d has no photo", chat.ID)
 	}
-	const size = 160
-	hue := float64(chat.PhotoID) * 47
-	return paint(size, size, func(x, y float64) color.NRGBA {
-		t := (x + y) / (2 * size)
-		if math.Hypot(x-size*0.5, y-size*0.42) < size*0.2 || math.Hypot(x-size*0.5, y-size*1.02) < size*0.42 {
-			return hsl(hue+40, 0.5, 0.82) // head and shoulders
-		}
-		return hsl(hue+t*60, 0.65, 0.35+t*0.2)
-	})
+	return avatars.ReadFile(fmt.Sprintf("media/avatars/%d.jpg", chat.PhotoID))
 }
 
-// The clips of the demo video sticker and video, with their stills, were made
-// with ffmpeg's geq filter: a bouncing face as VP9 with transparency, the
-// format of video stickers, and a sunset as H.264. The animated sticker is
-// Lottie written by hand.
+// The photos, the avatars and the video's still are generated, nobody took
+// them. The clips were made with ffmpeg: a bouncing face as VP9 with
+// transparency, the format of video stickers, and a slow zoom on the still as
+// H.264. The animated sticker is Lottie written by hand.
 var (
+	//go:embed media/avatars
+	avatars embed.FS
+	//go:embed media/server.jpg
+	serverPhoto []byte
+	//go:embed media/lunch.jpg
+	lunchPhoto []byte
 	//go:embed media/sticker.webm
 	stickerClip []byte
 	//go:embed media/sticker.webp
@@ -443,7 +442,7 @@ func pictureSize(media string, kind core.PictureKind) image.Point {
 	case kind == core.PictureVideo:
 		return stillSize(videoStill)
 	case kind == core.PicturePhoto:
-		return image.Pt(landscapeW, landscapeH)
+		return stillSize(serverPhoto) // both have the same size
 	}
 	return image.Point{}
 }
@@ -457,11 +456,7 @@ func stillSize(data []byte) image.Point {
 	return image.Pt(cfg.Width, cfg.Height)
 }
 
-// The size of the landscapes painted for photos.
-const landscapeW, landscapeH = 640, 420
-
-// Picture returns a demo sticker or the video, what was sent as a photo, or
-// paints a landscape: a sky, a sun and hills, different for every message.
+// Picture returns a demo sticker, photo or the video, or what was sent as a photo.
 func (b *Backend) Picture(_ context.Context, chatID int64, msgID int) (core.Picture, error) {
 	b.mu.Lock()
 	sent, ok := b.photos[msgID]
@@ -485,33 +480,10 @@ func (b *Backend) Picture(_ context.Context, chatID int64, msgID int) (core.Pict
 	case kind == core.NoPicture:
 		return core.Picture{}, fmt.Errorf("message %d has nothing to draw", msgID)
 	}
-	const w, h = landscapeW, landscapeH
-	hue := float64(msgID) * 67
-	still, err := paint(w, h, func(x, y float64) color.NRGBA {
-		hill := h*0.62 + math.Sin(x/w*5+float64(msgID))*h*0.06
-		switch {
-		case y > hill:
-			return hsl(hue+120, 0.45, 0.32-(y-hill)/h*0.3)
-		case math.Hypot(x-w*0.7, y-h*0.3) < h*0.11:
-			return hsl(45, 0.95, 0.75)
-		default:
-			return hsl(hue+200, 0.6, 0.45+y/h*0.35)
-		}
-	})
-	return core.Picture{Still: still}, err
-}
-
-// paint encodes a w x h PNG whose pixels come from at.
-func paint(w, h int, at func(x, y float64) color.NRGBA) ([]byte, error) {
-	img := image.NewNRGBA(image.Rect(0, 0, w, h))
-	for y := range h {
-		for x := range w {
-			img.SetNRGBA(x, y, at(float64(x), float64(y)))
-		}
+	if chatID == familyID {
+		return core.Picture{Still: lunchPhoto}, nil
 	}
-	var buf bytes.Buffer
-	err := png.Encode(&buf, img)
-	return buf.Bytes(), err
+	return core.Picture{Still: serverPhoto}, nil
 }
 
 func (b *Backend) Download(_ context.Context, chatID int64, msgID int, dir string) (string, error) {
@@ -555,14 +527,4 @@ func btoi(b bool) int {
 		return 1
 	}
 	return 0
-}
-
-func hsl(h, s, l float64) color.NRGBA {
-	h = math.Mod(h, 360) / 360
-	channel := func(n float64) uint8 {
-		k := math.Mod(n+h*12, 12)
-		a := s * math.Min(l, 1-l)
-		return uint8(255 * (l - a*math.Max(-1, math.Min(math.Min(k-3, 9-k), 1))))
-	}
-	return color.NRGBA{channel(0), channel(8), channel(4), 255}
 }
