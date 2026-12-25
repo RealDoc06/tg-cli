@@ -242,7 +242,7 @@ pre .cur { background: var(--t-fg); }
 .wordmark { position: relative; font: 700 min(27.5cqw, 20.5rem)/1.1 var(--mono); letter-spacing: 0; white-space: nowrap; }
 .finale.drawn .wordmark { color: transparent; }
 .wordmark canvas { position: absolute; pointer-events: none; }
-.finale { overflow-x: clip; } /* the canvas is larger than the name, for the characters in flight */
+.finale { padding-bottom: clamp(2.25rem, 5vw, 4.5rem); overflow-x: clip; } /* the canvas is larger than the name, for the characters in flight */
 
 /* A new theme is wiped over the page, right behind the plane. */
 ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; mix-blend-mode: normal; }
@@ -290,7 +290,6 @@ footer a:hover { color: var(--fg); }
   .duet .label { padding-block: .3rem; }
   .pair { margin-top: .9rem; }
   .show h2 { font-size: 1.9rem; }
-  .finale { padding-bottom: 2.25rem; }
   .cmd { padding-inline: .75rem; }
   .top nav { gap: 1.25rem; }
   .commands { grid-template-columns: minmax(0, 1fr); }
@@ -1303,9 +1302,9 @@ function setLetters() {
   const context = stencil.getContext('2d', { willReadFrequently: true });
   const style = getComputedStyle(wordmark);
   context.font = `700 ${style.fontSize} ${style.fontFamily}`;
-  context.textBaseline = 'middle';
-  const full = context.measureText('tg-cli').width;
-  context.fillText('tg-cli', 0, height / 2);
+  // Centered by its ink: browsers disagree on where the middle of a line is.
+  const { width: full, actualBoundingBoxAscent: up, actualBoundingBoxDescent: down } = context.measureText('tg-cli');
+  context.fillText('tg-cli', 0, (height + up - down) / 2);
   const split = full / 3; // "tg" ends here
   const { data } = context.getImageData(0, 0, stencil.width, stencil.height);
   const targets = [];
