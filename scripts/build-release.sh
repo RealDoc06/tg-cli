@@ -1,14 +1,16 @@
 #!/usr/bin/env bash
-# Builds the release binaries for every supported platform into dist/, with a
-# checksums.txt that install.sh and `tg update` verify downloads against.
+# Builds the release binaries into dist/, for every supported platform unless
+# some are named, with a checksums.txt that install.sh and `tg update` verify
+# downloads against.
 #
-# Usage: scripts/build-release.sh <version>      (for example v1.2.3)
+# Usage: scripts/build-release.sh <version> [os/arch]...   (for example v1.2.3)
 #
 # TG_API_ID and TG_API_HASH, when set, are baked in as the default Telegram
 # API credentials so users of the build do not have to register their own.
 set -euo pipefail
 
-version=${1:?usage: build-release.sh <version>}
+version=${1:?usage: build-release.sh <version> [os/arch]...}
+shift
 cd "$(dirname "$0")/.."
 rm -rf dist
 mkdir dist
@@ -19,7 +21,8 @@ if [ -n "${TG_API_ID:-}" ] && [ -n "${TG_API_HASH:-}" ]; then
   ldflags="$ldflags -X $config.DefaultAPIID=$TG_API_ID -X $config.DefaultAPIHash=$TG_API_HASH"
 fi
 
-for target in linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64; do
+[ $# -gt 0 ] || set -- linux/amd64 linux/arm64 darwin/amd64 darwin/arm64 windows/amd64 windows/arm64
+for target; do
   os=${target%/*} arch=${target#*/}
   out=dist/tg_${os}_${arch}
   [ "$os" = windows ] && out=$out.exe
