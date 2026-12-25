@@ -1,0 +1,26 @@
+name: go
+description: Installs Go and restores the modules and build cache of one target.
+
+inputs:
+  target:
+    description: Platform the job compiles for, like linux/amd64
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v5
+      id: go
+      with:
+        go-version-file: go.mod
+        # Its cache has one key for every job. Each target needs its own.
+        cache: false
+    # The CI and release workflows share these keys, so a release starts from
+    # what main compiled.
+    - uses: actions/cache@v4
+      with:
+        path: |
+          ~/.cache/go-build
+          ~/go/pkg/mod
+        key: go-${{ inputs.target }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}
+        restore-keys: go-${{ inputs.target }}-${{ steps.go.outputs.go-version }}-

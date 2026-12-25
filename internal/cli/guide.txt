@@ -24,7 +24,8 @@ ALSO
                                       3339 time or an age like 7d, 12h), or
                                       everywhere in chats of one kind: user,
                                       group or channel
-  tg send <chat> -f <path> "caption"  attach a file or image
+  tg send <chat> -f <path> "caption"  attach a file or image, never one of
+                                      tg's own files
   tg download <chat> <id> -o <dir>    save a message's photo or file. Never
                                       over an existing file, never into tg's
                                       own directory

@@ -167,7 +167,7 @@ func (f *File) Save() error {
 	if err != nil {
 		return err
 	}
-	return writeFile(FilePath(), append(data, '\n'))
+	return WriteFile(FilePath(), append(data, '\n'))
 }
 
 // Update applies change to the configuration as it is on disk right now. A
@@ -365,12 +365,12 @@ func WriteJSON(path string, v any) error {
 	if err != nil {
 		return err
 	}
-	return writeFile(path, data)
+	return WriteFile(path, data)
 }
 
-// writeFile replaces path atomically, readable by the owner only since these
+// WriteFile replaces path atomically, readable by the owner only since these
 // files sit next to the session keys.
-func writeFile(path string, data []byte) error {
+func WriteFile(path string, data []byte) error {
 	if err := os.MkdirAll(filepath.Dir(path), 0o700); err != nil {
 		return err
 	}

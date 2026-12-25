@@ -12,6 +12,7 @@ import (
 	"github.com/gotd/td/bin"
 	"github.com/gotd/td/tg"
 
+	"github.com/RealDoc06/tg-cli/internal/config"
 	"github.com/RealDoc06/tg-cli/internal/core"
 )
 
@@ -91,6 +92,71 @@ func TestByTitleOnlyMatchesChatList(t *testing.T) {
 	}
 	if got := s.byTitle("sa"); len(got) != 2 {
 		t.Errorf(`byTitle("sa") = %v, want both chats`, got)
+	}
+}
+
+// A username that moved to someone else must only reach its new owner.
+func TestUsernameHasOneOwner(t *testing.T) {
+	s := testStore(t)
+	s.learn(tg.Entities{Users: map[int64]*tg.User{7: {ID: 7, FirstName: "Ann", Username: "ann"}}}, 0)
+	s.learn(tg.Entities{Users: map[int64]*tg.User{8: {ID: 8, FirstName: "Bob", Username: "Ann"}}}, 0)
+	if p, _ := s.get(7); p.Username != "" {
+		t.Errorf("the previous owner still has @%s", p.Username)
+	}
+	if id, ok := s.byUsername("ann"); !ok || id != 8 {
+		t.Errorf("byUsername = %d, %v, want 8", id, ok)
+	}
+
+	// Bob renames himself, then Ann takes her name back.
+	s.learn(tg.Entities{Users: map[int64]*tg.User{8: {ID: 8, FirstName: "Bob", Username: "bob"}}}, 0)
+	if id, ok := s.byUsername("ann"); ok {
+		t.Errorf("a name nobody has still reaches %d", id)
+	}
+	s.learn(tg.Entities{Users: map[int64]*tg.User{7: {ID: 7, FirstName: "Ann", Username: "ann"}}}, 0)
+	ann, _ := s.byUsername("ann")
+	bob, _ := s.byUsername("bob")
+	if ann != 7 || bob != 8 {
+		t.Errorf("ann = %d, bob = %d, want 7 and 8", ann, bob)
+	}
+}
+
+// A cache written before usernames had one owner cannot tell whose a shared
+// one is: it must be looked up again, and the other names must still work.
+func TestLoadDropsSharedUsernames(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "peers.json")
+	old := map[int64]peer{7: {Title: "Ann", Username: "ann"}, 8: {Title: "Bob", Username: "Ann"}, 9: {Title: "Eve", Username: "eve"}, 10: {Title: "No name"}, 11: {Title: "Nor me"}}
+	if err := config.WriteJSON(path, old); err != nil {
+		t.Fatal(err)
+	}
+	s := loadPeers(path)
+	if id, ok := s.byUsername("ann"); ok {
+		t.Errorf("a shared username reaches %d", id)
+	}
+	if id, _ := s.byUsername("EVE"); id != 9 {
+		t.Errorf("byUsername(EVE) = %d, want 9", id)
+	}
+}
+
+// Every response puts its peers, so that must not slow down with the cache.
+func BenchmarkPutKnownPeer(b *testing.B) {
+	s := loadPeers(filepath.Join(b.TempDir(), "peers.json"))
+	for id := range int64(20_000) {
+		s.put(id, peer{Title: "x", Username: fmt.Sprint("user", id)}, false)
+	}
+	for b.Loop() {
+		s.put(7, peer{Title: "x", Username: "user7"}, false)
+	}
+}
+
+// Whoever sends a file names it, so the name must be harmless to create.
+func TestSafeName(t *testing.T) {
+	for name, want := range map[string]string{
+		"report.pdf": "report.pdf", "../../x.txt": "x.txt", "..": "file_5", "": "file_5", "/": "file_5",
+		".zshenv": "_.zshenv", "a\x1b[2J\n.txt": "a_[2J_.txt",
+	} {
+		if got := safeName(name, "file_5"); got != want {
+			t.Errorf("safeName(%q) = %q, want %q", name, got, want)
+		}
 	}
 }
 
