@@ -49,6 +49,7 @@ main() {
   [ -n "$want" ] && [ "$want" = "$got" ] || fail "checksum mismatch for $asset"
 
   mkdir -p "$dir"
+  dir=$(CDPATH= cd "$dir" && pwd) # links need the full path
   chmod +x "$tmp/$asset"
   mv -f "$tmp/$asset" "$dir/tg$ext"
   echo "Installed $("$dir/tg$ext" --version) to $dir/tg$ext"
