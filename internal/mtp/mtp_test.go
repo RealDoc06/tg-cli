@@ -94,6 +94,31 @@ func TestByTitleOnlyMatchesChatList(t *testing.T) {
 	}
 }
 
+// A username that moved to someone else must only reach its new owner.
+func TestUsernameHasOneOwner(t *testing.T) {
+	s := testStore(t)
+	s.learn(tg.Entities{Users: map[int64]*tg.User{7: {ID: 7, FirstName: "Ann", Username: "ann"}}}, 0)
+	s.learn(tg.Entities{Users: map[int64]*tg.User{8: {ID: 8, FirstName: "Bob", Username: "Ann"}}}, 0)
+	if p, _ := s.get(7); p.Username != "" {
+		t.Errorf("the previous owner still has @%s", p.Username)
+	}
+	if id, ok := s.byUsername("ann"); !ok || id != 8 {
+		t.Errorf("byUsername = %d, %v, want 8", id, ok)
+	}
+}
+
+// Whoever sends a file names it, so the name must be harmless to create.
+func TestSafeName(t *testing.T) {
+	for name, want := range map[string]string{
+		"report.pdf": "report.pdf", "../../x.txt": "x.txt", "..": "file_5", "": "file_5", "/": "file_5",
+		".zshenv": "_.zshenv", "a\x1b[2J\n.txt": "a_[2J_.txt",
+	} {
+		if got := safeName(name, "file_5"); got != want {
+			t.Errorf("safeName(%q) = %q, want %q", name, got, want)
+		}
+	}
+}
+
 func TestPeersPersist(t *testing.T) {
 	s := testStore(t)
 	s.learn(tg.Entities{Users: map[int64]*tg.User{7: {ID: 7, AccessHash: 70, FirstName: "Ann", Username: "ann"}}}, 0)

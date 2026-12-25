@@ -97,7 +97,8 @@ They live in `config.json`, and the commands and the file are the same thing: ed
 - A misspelled key stops tg with an error instead of being ignored.
 - Loosening a limit (`read-only off`, adding to a list or dropping it), `login`, `logout`, `accounts use` and the TUI only work for a person at an interactive terminal. Agents normally run commands without one and are refused, so a message cannot talk them out of their limits with one command. A terminal is not enough when a coding agent's variable is set (`AI_AGENT`, `CLAUDECODE`, `CODEX_SANDBOX`, `CODEX_SANDBOX_NETWORK_DISABLED`, `CODEX_THREAD_ID`, `CURSOR_AGENT`, `GEMINI_CLI`, `OPENCODE`): agents set them for every command they run, also inside tmux or a pty they drive. Tightening works from anywhere, including starting a list on an open account.
 - Limits belong to an account, not to an agent. `--account` reaches every account on the machine, so restrict each one an agent could use.
-- `tg download` refuses to write into tg's own directory and never replaces an existing file.
+- `tg download` refuses to write into tg's own directory and never replaces an existing file. File names come from the sender, so control characters and a leading dot become `_`.
+- `tg send --file` refuses to send files from tg's own directory: the session in there is all it takes to use the account.
 - What this does not stop: reading is never limited, an agent that opens a terminal without its variables (with computer use, or an agent that sets none) passes the check, and one that edits files can edit `config.json`. `tg guide` tells agents never to open the TUI. The guardrails stop mistakes and injected instructions, not a determined process with your user's rights.
 
 ## Accounts

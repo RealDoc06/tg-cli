@@ -8,11 +8,13 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strconv"
 	"strings"
 	"sync/atomic"
 	"time"
+	"unicode"
 
 	"github.com/gotd/td/telegram"
 	"github.com/gotd/td/telegram/message"
@@ -492,9 +494,9 @@ func (b *backend) Avatar(ctx context.Context, chat core.Chat) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o700); err == nil {
-		_ = os.WriteFile(path, data, 0o600) // the cache is best effort
-	}
+	// Written atomically: another tg may be reading it, and one cut short would
+	// stay broken for good. Failing is fine, it is only a cache.
+	_ = config.WriteFile(path, data)
 	return data, nil
 }
 
@@ -653,6 +655,26 @@ func (b *backend) media(ctx context.Context, chatID int64, msgID int) (tg.Messag
 	return msg.Media, nil
 }
 
+// safeName makes a file name chosen by whoever sent the file safe to create:
+// no directories, no control characters, no characters that mean something else
+// on Windows, and no leading dot, or a file saved in a home directory could
+// become a shell's startup file. fallback stands in when nothing is left.
+func safeName(name, fallback string) string {
+	name = strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || runtime.GOOS == "windows" && strings.ContainsRune(`<>:"|?*`, r) {
+			return '_'
+		}
+		return r
+	}, filepath.Base(name))
+	switch {
+	case strings.Trim(name, "."+string(filepath.Separator)) == "":
+		return fallback
+	case name[0] == '.':
+		return "_" + name
+	}
+	return name
+}
+
 func (b *backend) Download(ctx context.Context, chatID int64, msgID int, dir string) (string, error) {
 	media, err := b.media(ctx, chatID, msgID)
 	if err != nil {
@@ -678,7 +700,7 @@ func (b *backend) Download(ctx context.Context, chatID int64, msgID int, dir str
 		name = fmt.Sprintf("file_%d", msgID)
 		for _, attr := range doc.Attributes {
 			if f, ok := attr.(*tg.DocumentAttributeFilename); ok {
-				name = filepath.Base(f.FileName)
+				name = safeName(f.FileName, name)
 			}
 		}
 	default:

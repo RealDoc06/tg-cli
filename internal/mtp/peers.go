@@ -88,6 +88,17 @@ func (s *peerStore) put(id int64, p peer, min bool) {
 		p.Hash = old.Hash // "min" constructors carry no usable access hash
 	}
 	p.Dialog = p.Dialog || old.Dialog
+	if p.Username != "" {
+		// A username has one owner. Whoever had it before must not keep it, or
+		// a message to @username could go to either of them.
+		for other, o := range s.peers {
+			if other != id && strings.EqualFold(o.Username, p.Username) {
+				o.Username = ""
+				s.peers[other] = o
+				s.dirty = true
+			}
+		}
+	}
 	if !known || old != p {
 		s.peers[id] = p
 		s.dirty = true
