@@ -919,7 +919,7 @@ const ease = (t) => t * t * (3 - 2 * t);
 function timeline(duration, step, done) {
   const start = performance.now();
   let frame = requestAnimationFrame(function tick(now) {
-    const t = clamp((now - start) / duration);
+    const t = still.matches ? 1 : clamp((now - start) / duration); // may be switched on at any time
     step(t);
     if (t < 1) frame = requestAnimationFrame(tick);
     else done?.();
@@ -1179,7 +1179,7 @@ for (const strip of strips) strip.innerHTML = strip.textContent.split(/ {3}/).ma
 function slideStrips() {
   strips.forEach((strip, i) => {
     strip.style.transform = '';
-    strip.animate({ transform: [`translateX(${i ? -45 : 45}vw)`, 'none'] }, { duration: 1800, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+    if (!still.matches) strip.animate({ transform: [`translateX(${i ? -45 : 45}vw)`, 'none'] }, { duration: 1800, easing: 'cubic-bezier(.16, 1, .3, 1)' });
   });
 }
 
