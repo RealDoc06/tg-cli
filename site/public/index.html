@@ -259,9 +259,8 @@ pre .cur { background: var(--t-fg); }
 .fly { position: absolute; top: 0; left: 0; padding: .1rem .5rem; background: var(--t-accent); color: var(--t-page); font: 500 .84rem/1.65 var(--mono); white-space: nowrap; pointer-events: none; }
 
 /* Commands that slide past each other as the page scrolls. */
-.strip { overflow: hidden; margin-top: clamp(5rem, 11vw, 9rem); padding-block: 1.5rem; border-block: 1px solid var(--line); font: 500 clamp(1.75rem, 5vw, 4rem)/1.35 var(--mono); letter-spacing: -.05em; }
+.strip { overflow: hidden; margin-top: clamp(5rem, 11vw, 9rem); padding-block: 1.5rem; border-block: 1px solid var(--line); font: 500 clamp(1.3rem, 3.4vw, 2.75rem)/1.4 var(--mono); letter-spacing: -.05em; }
 .strip div { white-space: pre; width: max-content; will-change: transform; }
-.strip div + div { margin-left: -40vw; }
 
 footer { border-top: 1px solid var(--line); padding-block: 1.75rem 2.25rem; font-size: .9rem; color: var(--muted); }
 footer .wrap { display: flex; flex-wrap: wrap; gap: .6rem 1.75rem; justify-content: space-between; }
@@ -475,8 +474,9 @@ them, to real people, and cannot be taken back by this tool.
 </section>
 
 <div class="strip" aria-hidden="true">
-  <div class="c">tg chats -u   tg send @alice "on my way"   tg watch --count 1   git log -5 --oneline | tg send me</div>
-  <div class="c">tg search "invoice" --since 7d   tg read homelab --json | jq .text   tg download homelab 11 -o .</div>
+  <div class="c">tg chats -u   tg send @alice "on my way"   tg watch --count 1   git log -5 --oneline | tg send me   tg read alice -n 30   tg search backups --since 7d   tg me</div>
+  <div class="c">tg search "invoice" --since 7d   tg read homelab --json | jq .text   tg download homelab 11 -o .   tg mark-read homelab   tg chats -q alice --json</div>
+  <div class="c">tg watch @alice --count 1 --timeout 10m   tg send homelab -f report.pdf "this week"   tg config read-only on   tg read alice --after 40   tg create-group "Trip"</div>
 </div>
 
 <section id="guardrails" data-prompt="config allow">
@@ -913,8 +913,9 @@ const asked = new URLSearchParams(location.search).get('theme');
 wear(Object.hasOwn(THEMES, asked) ? asked : 'dark');
 underline(theme.name);
 
-// Scenes. Scrolling only scrolls: a scene plays by itself the first time it is
-// on screen, and not again until the page is reloaded. Nothing repaints after.
+// Scenes. A scene plays by itself the first time it is on screen, and not again
+// until the page is reloaded. Nothing repaints after. Only the strip of commands
+// moves with the scroll.
 const clamp = (value) => Math.min(1, Math.max(0, value));
 const ease = (t) => t * t * (3 - 2 * t);
 // Calls step with 0 to 1 over the duration. The returned function stops it.
@@ -929,7 +930,7 @@ function timeline(duration, step, done) {
   return () => cancelAnimationFrame(frame);
 }
 // The browser's own animations end too when reduced motion is switched on.
-still.addEventListener('change', () => { if (still.matches) for (const animation of document.getAnimations()) animation.finish(); });
+still.addEventListener('change', () => { if (still.matches) for (const animation of document.getAnimations()) animation.finish(); slideStrip(); });
 // The link within the page glides there, the same in every browser, unless the
 // visitor takes over. Scenes passed on the way keep for later.
 let glide; // aborted when it ends
@@ -1201,13 +1202,19 @@ function startDuet() {
 const replayDuet = document.getElementById('replay-duet');
 replayDuet.addEventListener('click', () => { turn(replayDuet); startDuet(); });
 
-// Two lines of commands that slide into place past each other.
-const strips = [...document.querySelectorAll('.strip div')];
-for (const strip of strips) strip.innerHTML = strip.textContent.split(/ {3}/).map(paintCommand).join('   ');
-function slideStrips() {
-  strips.forEach((strip, i) => {
-    strip.style.transform = '';
-    if (!still.matches) strip.animate({ transform: [`translateX(${i ? -45 : 45}vw)`, 'none'] }, { duration: 1800, easing: 'cubic-bezier(.16, 1, .3, 1)' });
+// Lines of commands that slide past each other with the scroll, every other one
+// the opposite way. Written out twice, to fill wide windows.
+const strip = document.querySelector('.strip');
+for (const line of strip.children) {
+  const commands = line.textContent.split(/ {3}/).map(paintCommand);
+  line.innerHTML = [...commands, ...commands].join('   ');
+}
+function slideStrip() {
+  const { top, height } = strip.getBoundingClientRect();
+  const way = innerHeight + height; // from entering at the bottom to leaving at the top
+  const gone = still.matches ? .5 : clamp((innerHeight - top) / way);
+  [...strip.children].forEach((line, i) => {
+    line.style.transform = `translateX(${-.4 * way * (i % 2 ? gone : 1 - gone)}px)`;
   });
 }
 
@@ -1404,7 +1411,7 @@ let framed = false;
 addEventListener('scroll', () => {
   if (framed) return;
   framed = true;
-  requestAnimationFrame(() => { framed = false; readAlong(); });
+  requestAnimationFrame(() => { framed = false; slideStrip(); readAlong(); });
 }, { passive: true });
 
 function layOut() {
@@ -1417,6 +1424,7 @@ function layOut() {
   drawPerch();
   drawSky();
   drawLetters();
+  slideStrip();
   readAlong();
 }
 finale.classList.add('drawn');
@@ -1427,9 +1435,7 @@ if (still.matches) {
   playDuet(1);
 } else {
   playDuet(0);
-  strips.forEach((strip, i) => { strip.style.transform = `translateX(${i ? -45 : 45}vw)`; });
   whenSeen(duet.querySelector('.pair'), .6, () => { if (!stopDuet) startDuet(); });
-  whenSeen(strips[0].parentElement, .5, slideStrips);
   whenSeen(show, .05, () => { if (!layers.length) dressLayers(); }); // loads ahead of its turn
   whenSeen(document.querySelector('.layers'), .7, playShow);
   whenSeen(wordmark, .7, () => timeline(2800, (t) => { written = t; drawLetters(); }));
