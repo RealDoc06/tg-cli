@@ -458,12 +458,11 @@ func (m *model) update(msg tea.Msg) tea.Cmd {
 			return nil
 		}
 		h.loaded = true
+		h.done = len(msg.msgs) < historyPage
 		if msg.older {
-			h.done = len(msg.msgs) < historyPage
 			h.msgs = append(msg.msgs, h.msgs...)
 			return nil
 		}
-		h.done = len(msg.msgs) < historyPage
 		h.msgs = msg.msgs
 		return m.markRead(msg.chatID)
 
