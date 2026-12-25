@@ -435,6 +435,7 @@ type key struct {
 // account end with a check, colored once read, except where nobody reads
 // them: channels and Saved Messages.
 func (m *model) messageLines(h *history, w int) []msgLine {
+	m.trimWraps(len(h.msgs))
 	const indent = photoIndent
 	pad := strings.Repeat(" ", indent)
 	chat := m.chat(m.openID)
@@ -510,7 +511,7 @@ func (m *model) messageLines(h *history, w int) []msgLine {
 		if check != "" {
 			wrap -= 3 // " ✓ "
 		}
-		wrapped := strings.Split(ansi.Wrap(text, max(10, wrap), ""), "\n")
+		wrapped := m.wrap(text, max(10, wrap))
 		for j, l := range wrapped {
 			prefix := padded
 			if j == 0 {
@@ -540,6 +541,39 @@ func (m *model) messageLines(h *history, w int) []msgLine {
 		}
 	}
 	return lines
+}
+
+// wrapKey is a text and the width it is wrapped at.
+type wrapKey struct {
+	text  string
+	width int
+}
+
+// maxWraps is how many wrapped texts are always kept. See trimWraps.
+const maxWraps = 2_000
+
+// wrap splits text into lines of at most w cells. The whole history is laid
+// out on every key press and frame, and wrapping is most of that work, so
+// results are remembered. They depend on nothing but the key, so they never
+// go stale. Callers must not change the lines.
+func (m *model) wrap(text string, w int) []string {
+	key := wrapKey{text, w}
+	lines, ok := m.wraps[key]
+	if !ok {
+		lines = strings.Split(ansi.Wrap(text, w, ""), "\n")
+		m.wraps[key] = lines
+	}
+	return lines
+}
+
+// trimWraps forgets the wrapped texts once old widths and edited texts have
+// piled up. It runs before a layout of n messages, never during one, and
+// leaves room for all of them, so a long history is not wrapped again on
+// every frame.
+func (m *model) trimWraps(n int) {
+	if len(m.wraps) > max(maxWraps, 2*n) {
+		clear(m.wraps)
+	}
 }
 
 // buttonCells shares free cells among buttons whose labels are widths wide.
