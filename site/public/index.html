@@ -26,7 +26,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
 <style>
 /* Layout: large type, hairlines instead of boxes. The whole page wears one of
-   tg's themes, black by default: the picker under the client, or ?theme=frappe
+   tg's themes, black by default: the picker under the screenshot, or ?theme=frappe
    in the address, swaps the --t-* colors and everything follows. */
 :root {
   --bg: var(--t-page);
@@ -105,7 +105,7 @@ code { font-family: var(--mono); font-size: .9em; color: var(--fg); white-space:
 .gh svg { width: 1.25rem; height: 1.25rem; }
 
 .hero { padding-block: clamp(2.75rem, 6vw, 5rem) clamp(2rem, 4vw, 3rem); }
-.install { max-width: 42rem; margin-top: clamp(1.5rem, 3.5vw, 2.75rem); }
+.install { max-width: 42rem; margin-inline: auto; margin-top: clamp(1.5rem, 3.5vw, 2.75rem); }
 .note { margin-top: .75rem; }
 .note { font-size: .95rem; color: var(--muted); }
 .note a { text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: .2em; }
@@ -132,7 +132,7 @@ section { padding-top: clamp(5rem, 11vw, 9rem); }
 .agents li:last-child { color: var(--muted); font-weight: 400; }
 
 /* Every terminal. The bar is a shade off the theme's background. */
-.term, .client {
+.term {
   --t-bar: color-mix(in srgb, var(--t-bg) 94%, var(--t-fg));
   min-width: 0;
   overflow: hidden;
@@ -142,7 +142,7 @@ section { padding-top: clamp(5rem, 11vw, 9rem); }
   color: var(--t-fg);
   transition: background-color .2s, color .2s, border-color .2s;
 }
-.term :focus-visible, .client :focus-visible { outline-color: var(--t-accent); }
+.term :focus-visible { outline-color: var(--t-accent); }
 .bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-inline: 1rem; background: var(--t-bar); border-bottom: 1px solid var(--t-line); transition: background-color .2s; }
 .tabs { position: relative; display: flex; gap: 1.25rem; }
 .bar button, .bar .label { padding: .55rem 0; border: 0; background: none; color: var(--t-muted); font: 500 .8rem var(--mono); transition: color .2s; }
@@ -150,8 +150,8 @@ section { padding-top: clamp(5rem, 11vw, 9rem); }
 /* One underline per tab group. The script puts it under the pressed tab and it slides there. */
 .tabs::after { content: ""; position: absolute; left: 0; bottom: 0; width: var(--w, 0); height: 2px; background: var(--t-accent); transform: translateX(var(--x, 0)); }
 .tabs.slide::after { transition: transform .25s, width .25s; }
-.bar .replay { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-right: -.4rem; padding: 0; border-radius: .4rem; }
-.bar .replay:hover { background: var(--t-line); }
+.bar .replay, .bar .copy { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; margin-right: -.4rem; padding: 0; border-radius: .4rem; }
+.bar .replay:hover, .bar .copy:hover { background: var(--t-line); }
 .replay svg { width: .95rem; height: .95rem; }
 /* Panes share one grid cell, so the terminal is as tall as its tallest pane and
    switching never moves the page. A hidden pane keeps its space. */
@@ -184,67 +184,20 @@ pre .cur { background: var(--t-fg); }
 /* The prompt is generated, so selecting the command never picks it up. */
 #install-cmd .line::before { content: "$ "; color: var(--t-muted); }
 #install-cmd[data-shell="> "] .line::before { content: "> "; }
-.cmd { display: flex; align-items: center; gap: .75rem; padding: .5rem .5rem .5rem 1.1rem; }
-.cmd code { flex: 1; min-width: 0; font-size: clamp(.8rem, 1.4vw, .95rem); white-space: pre; overflow-x: auto; }   /* one line, scrolls sideways on narrow screens */
+.cmd { padding: .85rem 1.1rem; }
+.cmd code { display: block; font-size: clamp(.64rem, (100vw - 4.7rem) / 27.5, .95rem); }   /* the longest line fits a phone */
 /* Copy: once the command is copied the icon shrinks away while a check draws
    itself in its place, on green. Both icons share one grid cell. */
 .copy {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  border: 0;
-  border-radius: .5rem;
-  background: none;
-  color: var(--t-muted);
   transition: background-color .2s, color .2s;
 }
-.copy:hover { background: var(--t-line); color: var(--t-fg); }
-.copy svg { grid-area: 1 / 1; width: 1.1rem; height: 1.1rem; transition: opacity .2s, transform .2s; }
+.copy svg { grid-area: 1 / 1; width: .95rem; height: .95rem; transition: opacity .2s, transform .2s; }
 /* pathLength is 1. The dash starts a little before the path so its round cap stays out of sight. */
 .copy .check path { stroke-dasharray: 1 1.2; stroke-dashoffset: 1.1; transition: stroke-dashoffset .25s; }
 .copy .check, .copy.done .sheets { opacity: 0; transform: scale(.4); }
-.copy.done { background: var(--t-green); color: var(--t-bg); }
+.bar .copy.done { background: var(--t-green); color: var(--t-bg); }
 .copy.done .check { opacity: 1; transform: none; }
 .copy.done .check path { stroke-dashoffset: 0; transition-delay: .1s; }
-
-/* The playable client: the TUI's layout in HTML, on the chats of internal/demo. */
-.client { display: grid; grid-template: minmax(0, 1fr) auto / minmax(0, 21.5rem) minmax(0, 1fr); height: 44rem; font: 400 .9rem/1.45 var(--mono); }
-.list { display: flex; flex-direction: column; min-height: 0; padding: .6rem 0; border-right: 1px solid var(--t-line); }
-.list b { padding: 0 1rem .3rem; color: var(--t-accent); }
-.list ul { flex: 1; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--t-line) transparent; }
-.row { display: grid; grid-template-columns: 2.4rem minmax(0, 1fr) auto; column-gap: .75rem; align-items: center; width: 100%; padding: .38rem 1rem .38rem .75rem; border: 0; border-left: .25rem solid transparent; background: none; text-align: left; }
-.row:hover { background: var(--t-bar); }
-.row:focus-visible { outline-offset: -2px; }
-.row[aria-current="true"] { border-left-color: var(--t-muted); }
-.row[aria-current="true"] .name { color: var(--t-accent); font-weight: 600; }
-.row.unread .name { font-weight: 600; }
-.row > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.row .last, .row .when { color: var(--t-muted); }
-.row .count { color: var(--t-accent); font-weight: 600; text-align: right; }
-.face { grid-row: 1 / 3; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; }
-.face img { display: block; width: 100%; height: 100%; border-radius: 50%; }
-.face.initials { color: var(--t-bg); font: 600 1rem var(--sans); }
-.chat { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; min-height: 0; }
-.chat header { display: flex; justify-content: space-between; gap: 1rem; padding: .6rem 1rem; }
-.chat header span, .msg time { color: var(--t-muted); }
-.log { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 0 1rem .6rem; scrollbar-width: thin; scrollbar-color: var(--t-line) transparent; }
-.log > :first-child { margin-top: auto; }   /* messages sit at the bottom, like in the terminal */
-.msg { display: grid; grid-template-columns: 3.8em minmax(0, 1fr) auto; overflow-wrap: anywhere; }
-.msg .tick { padding-left: .75rem; color: var(--t-muted); }   /* sent, then read */
-.msg .read { color: var(--t-accent); }
-.msg .media { color: var(--t-muted); }
-.msg img { display: block; width: min(100%, 17rem); height: auto; margin-block: .25rem; }
-.msg .big { display: block; font-size: 3.2rem; line-height: 1.3; }
-.write { display: flex; gap: .6rem; padding: .75rem 1rem; border-top: 1px solid var(--t-line); }
-.write label { color: var(--t-accent); }
-.write input { flex: 1; min-width: 0; padding: 0; border: 0; outline: 0; border-radius: 0; background: none; color: inherit; font: inherit; caret-color: var(--t-accent); caret-shape: block; }
-.write:focus-within { box-shadow: inset 0 2px var(--t-accent); }
-.write input::placeholder { color: var(--t-muted); opacity: 1; }
-.keys { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 1.5rem; padding: .6rem 1rem; border-top: 1px solid var(--t-line); color: var(--t-muted); }
-.keys b { color: var(--t-accent); }
-.keys button { padding: 0; border: 0; background: none; color: inherit; }
 
 .themes { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem 1.25rem; margin-top: 1rem; font: 400 .9rem var(--mono); color: var(--muted); }
 .themes button { display: flex; align-items: center; gap: .5rem; padding: .45rem 0; border: 0; background: none; position: relative; transition: color .15s; }
@@ -252,6 +205,12 @@ pre .cur { background: var(--t-fg); }
 .themes button:hover, .themes button.marked { color: var(--fg); }
 .themes button.marked::after { clip-path: inset(0); }
 .themes i { width: .9rem; height: .9rem; border: 1px solid var(--muted); background: linear-gradient(135deg, var(--a) 50%, var(--b) 50%); }
+
+/* A chat, as the terminal shows it. */
+.msg { display: grid; grid-template-columns: 3.8em minmax(0, 1fr) auto; overflow-wrap: anywhere; }
+.msg time { color: var(--t-muted); }
+.msg .tick { padding-left: .75rem; color: var(--t-muted); }   /* sent, then read */
+.msg .read { color: var(--t-accent); }
 
 /* Tasks on the left pick the session on the right. */
 .tour { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: clamp(1.5rem, 4vw, 3.5rem); align-items: start; }
@@ -270,7 +229,7 @@ pre .cur { background: var(--t-fg); }
    that it fits the window together with its heading. */
 .show .head { margin-bottom: 1.25rem; }
 .layers { position: relative; width: min(100%, (100svh - 19rem) * 1.788); min-width: 60%; }
-.layers picture + picture { position: absolute; inset: 0; }
+.layers img + img { position: absolute; inset: 0; }
 
 /* The plane, drawn in terminal characters. It rests on a canvas behind the
    hero, and flies on one over the window. */
@@ -293,7 +252,6 @@ pre .cur { background: var(--t-fg); }
 .pair > .side { border-left: 1px solid var(--t-line); }
 .side { font: 400 .84rem/1.65 var(--mono); }
 .side .log { padding-block: 1rem; }
-.side .log > :first-child { margin-top: 0; }
 .stage { position: relative; }
 .side .wait { opacity: 0; }
 .fly { position: absolute; top: 0; left: 0; padding: .1rem .5rem; background: var(--t-accent); color: var(--t-page); font: 500 .84rem/1.65 var(--mono); white-space: nowrap; pointer-events: none; }
@@ -316,7 +274,6 @@ footer a:hover { color: var(--fg); }
   .split, .tour, .pair { grid-template-columns: minmax(0, 1fr); }
   .pair > .side { border-left: 0; border-top: 1px solid var(--t-line); }
   .commands { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .client { grid-template-columns: minmax(0, 17rem) minmax(0, 1fr); }
   .tasks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1.25rem; }
   .tasks button { display: flex; align-items: flex-start; height: 100%; padding-block: .65rem; font-size: 1rem; }
 }
@@ -331,22 +288,16 @@ footer a:hover { color: var(--fg); }
   .duet .label { padding-block: .3rem; }
   .pair { margin-top: .9rem; }
   .show h2 { font-size: 1.9rem; }
-  .layers { width: min(100%, (100svh - 19rem) * .782); }
-  .cmd { padding: .5rem .5rem .5rem .85rem; gap: .5rem; }
+  .cmd { padding-inline: .75rem; }
   .top nav { gap: 1.25rem; }
   .commands { grid-template-columns: minmax(0, 1fr); }
-  /* One pane at a time, as tg does in a narrow terminal. */
-  .client { grid-template-columns: minmax(0, 1fr); height: 34rem; font-size: .84rem; }
-  .list { border-right: 0; }
-  .client[data-view="list"] .chat, .client[data-view="chat"] .list { display: none; }
-  .write input { font-size: 1rem; }   /* smaller makes iOS zoom in on focus */
 }
 @media (prefers-reduced-motion: reduce) {
   .bar .replay { display: none; }   /* nothing to replay when nothing is typed */
   *, *::before, *::after { transition: none !important; }
 }
 </style>
-<noscript><style>.bar:has(.tabs), #copy, .bar .replay, .client, .themes, .tasks, .strip, #show-themes, #sky, #perch { display: none; } .tour { display: block; }</style></noscript>
+<noscript><style>.bar:has(.tabs), #copy, .bar .replay, .themes, .tasks, .strip, #sky, #perch { display: none; } .tour { display: block; }</style></noscript>
 </head>
 <body>
 
@@ -370,32 +321,18 @@ footer a:hover { color: var(--fg); }
         <button type="button" data-os="unix" aria-pressed="true">macOS / Linux</button>
         <button type="button" data-os="windows" aria-pressed="false">Windows</button>
       </div>
-    </div>
-    <div class="cmd">
-      <code id="install-cmd" data-shell="$ "><span class="line">curl -fsSL https://tgc.li/install.sh | bash</span>
-<span class="line">tg login</span></code>
       <button type="button" class="copy" id="copy" aria-label="Copy" title="Copy">
         <svg class="stroke sheets" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
         <svg class="stroke check" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5 9.5 17 19 7.5"/></svg>
       </button>
+    </div>
+    <div class="cmd">
+      <code id="install-cmd" data-shell="$ "><span class="line">curl -fsSL https://tgc.li/install.sh | bash</span>
+<span class="line">tg login</span></code>
       <span class="sr" role="status" id="copy-status"></span>
     </div>
   </div>
   <noscript><p class="note">On Windows, see the <a href="https://github.com/RealDoc06/tg-cli#install">README</a>.</p></noscript>
-</div>
-
-<div class="wrap" id="try">
-  <!-- Filled in by the script, hidden without it. The real screenshot is further down. -->
-  <div class="client" data-view="list" role="group" aria-label="Playable copy of tg-cli, with sample chats">
-    <div class="list"><b>Chats</b><ul id="chats"></ul></div>
-    <div class="chat">
-      <header><div><b id="chat-title"></b> <span id="chat-user"></span></div><span id="chat-kind"></span></header>
-      <div class="log" id="log" role="log" tabindex="0" aria-label="Messages"></div>
-      <form class="write" id="write"><label for="draft" aria-label="Message">&gt;</label><input id="draft" autocomplete="off" enterkeyhint="send" maxlength="500" placeholder="Write a message"></form>
-    </div>
-    <div class="keys"><span><b>↑↓</b> move</span><span><b>enter</b> open, send</span><button type="button" id="back"><b>esc</b> chats</button></div>
-  </div>
-  <div class="themes" id="themes" role="group" aria-label="Theme"><span>tg config theme</span></div>
 </div>
 
 <section id="together" class="duet" data-prompt="send">
@@ -594,12 +531,9 @@ them, to real people, and cannot be taken back by this tool.
       <p class="lead">Run <code>tg</code> for the terminal client. Pictures, stickers and videos in GPU-accelerated terminals like Kitty and Ghostty.</p>
     </div>
 <div class="layers">
-  <picture>
-    <source id="shot-phone" media="(max-width: 40rem)" srcset="img/tui-phone-dark.webp" width="860" height="1100">
-    <img class="shot" id="shot" src="img/tui-dark.webp" width="2360" height="1320" loading="lazy" alt="Screenshot of tg-cli in Kitty: a chat with its photos shown in the terminal.">
-  </picture>
+  <img class="shot" id="shot" src="img/tui-dark.webp" width="2360" height="1320" loading="lazy" alt="Screenshot of tg-cli in Kitty: a chat with its photos shown in the terminal.">
 </div>
-    <div class="themes" id="show-themes" role="group" aria-label="Theme"><span>tg config theme</span></div>
+    <div class="themes" id="themes" role="group" aria-label="Theme"><span>tg config theme</span></div>
   </div></div>
 </section>
 
@@ -878,192 +812,7 @@ for (const term of document.querySelectorAll('[data-term]')) {
   observer.observe(term);
 }
 
-// The playable client. Same chats, times and canned reply as internal/demo.
-const ME = 'You';
-const PICTURES = { // alt text and height, all 640 wide
-  server: ['An open home server on a workbench, with a new power supply', 420],
-  rack: ['A small server rack at night, its lights glowing', 360],
-  lunch: ['A sunny lunch table with a dish of lasagna', 420],
-};
-// Messages are [time, sender, text, media]. Media is a picture above or a sticker.
-const CHATS = [
-  { title: 'Alice Rossi', kind: 'user', username: '@alice', person: true, when: 'Thu', unread: 2, face: 'alice', messages: [
-    ['15:20', 'Alice Rossi', 'hey, are we still on for tomorrow?'], ['15:26', ME, 'yes, 10am at the usual place'], ['15:27', 'Alice Rossi', 'perfect'],
-    ['18:18', 'Alice Rossi', 'can you bring the charger I left at yours?'], ['18:19', 'Alice Rossi', 'the white one']] },
-  { title: 'Homelab', kind: 'group', when: 'Thu', unread: 5, face: 'homelab', messages: [
-    ['13:10', 'Marco', 'new power supply is in, and I finally tidied up the cables'], ['13:12', 'Marco', '[photo]', 'server'], ['13:30', 'Marco', 'the storage node is back up, the PSU was the culprit'],
-    ['13:40', 'Giulia', 'nice, did the pool resilver cleanly?'], ['13:42', 'Marco', 'yes, zero errors. It took about four hours for the 6 TB mirror, temperatures stayed under 41 degrees the whole time'],
-    ['16:55', ME, "I'll move the media VM back tonight"], ['17:50', 'Giulia', 'ping me if you need a hand with the migration'],
-    ['18:08', 'Marco', 'backups finished, 412 GB in 38 minutes'], ['18:09', 'Marco', '[video 0:02]', 'rack']] },
-  { title: 'Bob Chen', kind: 'user', username: '@bobchen', person: true, when: 'Thu', face: 'bob', messages: [
-    ['17:30', 'Bob Chen', 'pushed the fix for the flaky test'], ['17:40', ME, 'thanks, reviewing now'], ['18:30', ME, 'merged'],
-    ['17:15', 'Bob Chen', 'release went out without issues 🎉'], ['17:16', 'Bob Chen', '[sticker 😄]', '😄']] },
-  { title: 'Go Weekly', kind: 'channel', when: 'Thu', unread: 1, face: 'goweekly', messages: [
-    ['18:30', 'Go Weekly', 'Issue 571: range over func in practice'], ['16:20', 'Go Weekly', 'Issue 572: what is new in the garbage collector']] },
-  { title: 'Chiara Bianchi', kind: 'user', person: true, when: 'Thu', initials: 'CB', color: 'blue', messages: [
-    ['18:10', 'Chiara Bianchi', 'sent you the invoice'], ['18:20', ME, 'got it, paying today'], ['15:05', 'Chiara Bianchi', 'received, thank you!'], ['15:06', 'Chiara Bianchi', '[sticker ❤️]', '❤️']] },
-  { title: 'Family', kind: 'group', when: 'Thu', face: 'family', messages: [
-    ['23:50', 'Mamma', 'lasagna on Sunday?'], ['00:00', ME, "I'm in"], ['12:50', 'Papà', '[photo]', 'lunch']] },
-  { title: 'Saved Messages', kind: 'user', when: 'Thu', initials: 'SM', color: 'pink', messages: [
-    ['12:30', ME, 'wifi guest password: correct horse battery staple'], ['08:20', ME, 'https://core.telegram.org/api']] },
-  { title: 'Dmitri Volkov', kind: 'user', username: '@dvolkov', person: true, when: '12 Nov', face: 'dmitri', messages: [
-    ['03:10', 'Dmitri Volkov', 'the slides from the talk are up'], ['03:20', ME, 'great talk, thanks for sharing']] },
-  { title: 'Terminal Trove', kind: 'channel', when: '11 Nov', face: 'trove', messages: [
-    ['10:30', 'Terminal Trove', 'Tool of the week: a GPU accelerated terminal multiplexer']] },
-];
-const NAME_COLORS = { Marco: 'red', Giulia: 'blue', 'Alice Rossi': 'mauve', 'Bob Chen': 'peach', 'Go Weekly': 'teal', 'Chiara Bianchi': 'blue', Mamma: 'pink', 'Papà': 'green', 'Dmitri Volkov': 'red', 'Terminal Trove': 'peach' };
-
-const client = document.querySelector('.client');
-const chatList = document.getElementById('chats');
-const log = document.getElementById('log');
-const draft = document.getElementById('draft');
 const narrow = matchMedia('(max-width: 40rem)');
-const finePointer = matchMedia('(pointer: fine)'); // elsewhere, focus would raise the on-screen keyboard
-let openChat;
-
-const span = (className, text) => {
-  const element = document.createElement('span');
-  element.className = className;
-  element.textContent = text;
-  return element;
-};
-
-function picture(name, alt, width, height) {
-  return Object.assign(new Image(width, height), { src: `img/chat/${name}.webp`, alt });
-}
-function face(chat) {
-  const element = span('face', '');
-  element.setAttribute('aria-hidden', 'true');
-  if (chat.initials) {
-    element.classList.add('initials');
-    element.textContent = chat.initials;
-    element.style.background = `var(--t-${chat.color})`;
-  } else {
-    element.append(picture(`face-${chat.face}`, '', 96, 96));
-  }
-  return element;
-}
-
-function drawRow(chat) {
-  const [, from, text] = chat.messages.at(-1);
-  const preview = chat.draft ? `[draft] ${chat.draft}` : from === chat.title ? text : `${from}: ${text}`;
-  chat.row.classList.toggle('unread', !!chat.unread);
-  chat.row.setAttribute('aria-current', String(chat === openChat));
-  chat.row.replaceChildren(face(chat), span('name', chat.title), span('when', chat.when), span('last', preview), span('count', chat.unread || ''));
-}
-
-function drawMessage([time, from, text, media, read]) {
-  const row = document.createElement('div');
-  row.className = 'msg';
-  const clock = document.createElement('time');
-  clock.textContent = time;
-  const body = document.createElement('div');
-  const name = span('', from);
-  name.style.color = `var(--t-${from === ME ? 'accent' : NAME_COLORS[from]})`;
-  body.append(name, ': ', media ? span('media', text) : text);
-  if (PICTURES[media]) body.append(picture(media, PICTURES[media][0], 640, PICTURES[media][1]));
-  else if (media) body.append(span('big', media));
-  row.append(clock, body);
-  if (from === ME) row.append(span(read === false ? 'tick' : 'tick read', '✓'));
-  return row;
-}
-
-function drawChat() {
-  document.getElementById('chat-title').textContent = openChat.title;
-  document.getElementById('chat-user').textContent = openChat.username ?? '';
-  document.getElementById('chat-kind').textContent = openChat.kind;
-  // Channels are read only for their subscribers.
-  draft.disabled = openChat.kind === 'channel';
-  draft.placeholder = draft.disabled ? 'Only admins can post here' : 'Write a message';
-  log.replaceChildren(...openChat.messages.map(drawMessage));
-  log.scrollTop = log.scrollHeight;
-}
-
-function open(chat) {
-  const previous = openChat;
-  if (previous) previous.draft = draft.value.trim();
-  openChat = chat;
-  chat.unread = 0;
-  draft.value = chat.draft ?? '';
-  chat.draft = '';
-  if (previous) drawRow(previous);
-  drawRow(chat);
-  client.dataset.view = 'chat';
-  drawChat();
-}
-
-function backToList() {
-  openChat.draft = draft.value.trim();
-  drawRow(openChat);
-  client.dataset.view = 'list';
-  openChat.row.focus({ preventScroll: true });
-}
-
-for (const chat of CHATS) {
-  chat.row = document.createElement('button');
-  chat.row.type = 'button';
-  chat.row.className = 'row';
-  chat.row.addEventListener('click', () => {
-    open(chat);
-    if (finePointer.matches && !draft.disabled) draft.focus({ preventScroll: true });
-  });
-  const item = document.createElement('li');
-  item.append(chat.row);
-  chatList.append(item);
-  drawRow(chat);
-}
-const { unread } = CHATS[1];
-open(CHATS[1]);
-client.dataset.view = 'list'; // on a phone, the list comes first
-if (narrow.matches) { // where nobody has read it yet
-  CHATS[1].unread = unread;
-  drawRow(CHATS[1]);
-}
-
-chatList.addEventListener('keydown', (event) => {
-  const step = { ArrowDown: 1, j: 1, ArrowUp: -1, k: -1 }[event.key];
-  if (!step || event.ctrlKey || event.metaKey || event.altKey) return;
-  event.preventDefault();
-  const at = CHATS.findIndex((chat) => chat.row === document.activeElement);
-  const next = CHATS[at + step];
-  if (!next) return;
-  next.row.focus();
-  if (!narrow.matches) open(next); // both panes show: the chat follows the list
-});
-document.getElementById('back').addEventListener('click', backToList);
-// Widened from one pane to two: the chat shows again, with what arrived behind the list.
-narrow.addEventListener('change', () => {
-  if (narrow.matches) return;
-  openChat.unread = 0;
-  drawRow(openChat);
-  drawChat();
-});
-client.addEventListener('keydown', (event) => { if (event.key === 'Escape') backToList(); });
-
-document.getElementById('write').addEventListener('submit', (event) => {
-  event.preventDefault();
-  const text = draft.value.trim();
-  if (!text) return;
-  const chat = openChat;
-  chat.draft = '';
-  const time = () => new Date().toTimeString().slice(0, 5);
-  const message = [time(), ME, text, undefined, chat.title === 'Saved Messages'];
-  chat.messages.push(message);
-  chat.when = 'now';
-  draft.value = '';
-  drawRow(chat);
-  drawChat();
-  launch();
-  if (!chat.person) return;
-  setTimeout(() => {
-    message[4] = true; // read before answering
-    chat.messages.push([time(), chat.title, '👍 (demo reply)']);
-    const onScreen = !narrow.matches || client.dataset.view === 'chat';
-    if (chat === openChat && onScreen) drawChat();
-    else chat.unread = (chat.unread || 0) + 1;
-    drawRow(chat);
-  }, 1000);
-});
 
 // Themes, from internal/tui/theme.go: background, text, muted, line, accent, then
 // the name colors. The first color is the page's own: a step darker, as in Catppuccin.
@@ -1087,14 +836,9 @@ function wear(name) {
   document.querySelector('meta[name="theme-color"]').content = colors[0];
   for (const button of themeButtons) button.setAttribute('aria-pressed', String(button.dataset.theme === name));
   for (const label of document.querySelectorAll('[data-theme-name]')) label.textContent = name;
-  dress(shot.parentElement, name);
+  shot.src = `img/tui-${name}.webp`;
   document.querySelector('.show').dataset.prompt = `config theme ${name}`;
   theme = { name, page: colors[0], bg: colors[1], fg: colors[2], muted: colors[3], accent: colors[5] };
-}
-// Points a <picture> of the screenshot at one theme.
-function dress(picture, name) {
-  picture.querySelector('source').srcset = `img/tui-phone-${name}.webp`;
-  picture.querySelector('img').src = `img/tui-${name}.webp`;
 }
 // Changes the theme for the whole page: the plane crosses the window and the
 // new theme follows its slanted wake. Every other time it flies back.
@@ -1104,7 +848,7 @@ function repaint(name) {
   const change = () => { endShow(); wear(name); drawPerch(); drawLetters(); };
   say(`config theme ${name}`);
   const stroke = ++strokes;
-  const settle = () => { if (stroke === strokes) underline(themeButtons, name); };
+  const settle = () => { if (stroke === strokes) underline(name); };
   if (still.matches || !document.startViewTransition) { change(); return settle(); }
   const root = document.documentElement;
   root.classList.add('switching');
@@ -1122,7 +866,7 @@ function repaint(name) {
       const t = wipe.effect.getComputedTiming().progress ?? 1;
       const page = { left: 0, top: 0, width, height };
       painting = t < 1 ? brush(page, t, back, slant / width * 100, Math.min(460, width * .42)) : undefined;
-      if (stroke === strokes) sweep(themeButtons, name, page, t, back, slant / width * 100);
+      if (stroke === strokes) sweep(name, page, t, back, slant / width * 100);
       drawSky();
     }, () => { painting = undefined; settle(); drawSky(); });
   }).catch(settle); // skipped, maybe by a newer change
@@ -1130,8 +874,8 @@ function repaint(name) {
 }
 // Moves the underline to a theme, on the buttons that the edge of the wipe has passed:
 // it deletes the old one and draws the new one in the direction it travels.
-function underline(buttons, name, back = false, passed = () => true) {
-  for (const button of buttons) {
+function underline(name, back = false, passed = () => true) {
+  for (const button of themeButtons) {
     const on = button.dataset.theme === name;
     if (on === button.classList.contains('marked') || !passed(button.getBoundingClientRect())) continue;
     button.classList.toggle('marked', on);
@@ -1140,34 +884,32 @@ function underline(buttons, name, back = false, passed = () => true) {
     button.animate({ clipPath: on ? [gone, 'inset(0)'] : ['inset(0)', gone] }, { duration: 350, easing: 'ease-out', pseudoElement: '::after' });
   }
 }
-function sweep(buttons, name, box, t, back, slant) {
-  underline(buttons, name, back, ({ left, right, bottom }) => {
+function sweep(name, box, t, back, slant) {
+  underline(name, back, ({ left, right, bottom }) => {
     const x = edgeX(box, t, back, slant, bottom);
     return back ? x <= right : x >= left;
   });
 }
-for (const picker of document.querySelectorAll('.themes')) {
-  for (const [name, value] of Object.entries(THEMES)) {
-    const colors = value.split(' ');
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.dataset.theme = name;
-    const swatch = document.createElement('i');
-    swatch.style.setProperty('--a', colors[1]);
-    swatch.style.setProperty('--b', colors[5]);
-    button.append(swatch, name);
-    button.addEventListener('click', () => {
-      if (name === theme.name) return;
-      repaint(name);
-      history.replaceState(null, '', `?theme=${name}${location.hash}`); // the address shares the look
-    });
-    themeButtons.push(button);
-    picker.append(button);
-  }
+for (const [name, value] of Object.entries(THEMES)) {
+  const colors = value.split(' ');
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.dataset.theme = name;
+  const swatch = document.createElement('i');
+  swatch.style.setProperty('--a', colors[1]);
+  swatch.style.setProperty('--b', colors[5]);
+  button.append(swatch, name);
+  button.addEventListener('click', () => {
+    if (name === theme.name) return;
+    repaint(name);
+    history.replaceState(null, '', `?theme=${name}${location.hash}`); // the address shares the look
+  });
+  themeButtons.push(button);
+  document.querySelector('.themes').append(button);
 }
 const asked = new URLSearchParams(location.search).get('theme');
 wear(Object.hasOwn(THEMES, asked) ? asked : 'dark');
-underline(themeButtons, theme.name);
+underline(theme.name);
 
 // Scenes. Scrolling only scrolls: a scene plays by itself the first time it is
 // on screen, and not again until the page is reloaded. Nothing repaints after.
@@ -1298,17 +1040,6 @@ function flight(from, to, t, size, bow) {
   };
 }
 
-// A message sent from the client takes off.
-let launched;
-function launch() {
-  if (still.matches) return;
-  timeline(1400, (t) => {
-    const box = draft.getBoundingClientRect();
-    launched = t < 1 ? flight([box.left + 60, box.top], [innerWidth + 160, -120], t * t * (2 - t), 60 + 130 * t, 40) : undefined;
-    drawSky();
-  });
-}
-
 // Where the plane rests in the hero, leaning a little towards the pointer.
 const hero = document.querySelector('.hero');
 const lean = { x: 0, y: 0, goalX: 0, goalY: 0 };
@@ -1354,12 +1085,12 @@ function arrive() {
   });
 }
 
-// The planes in flight: a sent message, the duet's, and the one painting a theme.
+// The planes in flight: the duet's, and the one painting a theme.
 let carried;
 let painting;
 function drawSky() {
   sky.getContext('2d').clearRect(0, 0, innerWidth, innerHeight);
-  for (const plane of [launched, carried, painting]) if (plane) drawPlane(sky, plane);
+  for (const plane of [carried, painting]) if (plane) drawPlane(sky, plane);
 }
 // The plane at the slanted edge of a wipe over a box. slant is in % of its width.
 const edgeAt = (t, back, slant) => back ? 100 + slant - t * (100 + slant * 2) : -slant + t * (100 + slant * 2);
@@ -1461,35 +1192,33 @@ function dressLayers() {
   const names = ['dark', 'latte', 'mocha', 'light', 'macchiato', 'frappe']; // dark and light take turns
   const at = names.indexOf(theme.name);
   layers = [...names.slice(at + 1), ...names.slice(0, at + 1)].map((name) => {
-    const picture = shot.parentElement.cloneNode(true);
-    picture.querySelectorAll('[id]').forEach((element) => element.removeAttribute('id'));
-    const image = picture.querySelector('img');
+    const image = shot.cloneNode();
+    image.removeAttribute('id');
     image.loading = 'eager';
     image.alt = '';
-    picture.style.visibility = 'hidden';
-    dress(picture, name);
-    shot.parentElement.parentElement.append(picture);
-    return { name, picture, ready: image.decode().catch(() => {}) };
+    image.style.visibility = 'hidden';
+    image.src = `img/tui-${name}.webp`;
+    shot.parentElement.append(image);
+    return { name, image, ready: image.decode().catch(() => {}) };
   });
 }
-const showButtons = document.querySelectorAll('#show-themes button');
 function nameShown(name) { // in the header
   show.dataset.prompt = `config theme ${name}`;
   readAlong();
 }
 function paintThemes(p) {
   painting = undefined;
-  layers.forEach(({ name, picture }, k) => {
+  layers.forEach(({ name, image }, k) => {
     const t = ease(clamp((p - k - .08) / .84));
     const back = k % 2 === 1;
     const slant = 12;
     const edge = edgeAt(t, back, slant);
     const side = back ? 100 : 0;
-    picture.style.visibility = t > 0 ? '' : 'hidden';
-    picture.style.clipPath = t === 1 ? '' : `polygon(${side}% 0, ${edge + slant}% 0, ${edge - slant}% 100%, ${side}% 100%)`;
+    image.style.visibility = t > 0 ? '' : 'hidden';
+    image.style.clipPath = t === 1 ? '' : `polygon(${side}% 0, ${edge + slant}% 0, ${edge - slant}% 100%, ${side}% 100%)`;
     if (t <= 0 || p >= k + 1) return;
     const box = shot.getBoundingClientRect();
-    sweep(showButtons, name, box, t, back, slant);
+    sweep(name, box, t, back, slant);
     if (t > .5) nameShown(name);
     if (t === 1) return;
     painting = brush(box, t, back, slant, Math.min(300, box.width * .38));
@@ -1500,7 +1229,7 @@ function endShow() {
   stopShow?.();
   stopShow = undefined;
   painting = undefined;
-  for (const { picture } of layers) picture.remove();
+  for (const { image } of layers) image.remove();
   layers = [];
   nameShown(theme.name);
   drawSky();
@@ -1511,7 +1240,7 @@ async function playShow() {
   const patience = new Promise((resolve) => setTimeout(resolve, 4000));
   await Promise.race([Promise.all(mine.map(({ ready }) => ready)), patience]);
   if (layers !== mine) return; // a theme was picked in the meantime
-  stopShow = timeline(layers.length * 950, (t) => paintThemes(t * mine.length), () => { endShow(); underline(showButtons, theme.name); });
+  stopShow = timeline(layers.length * 950, (t) => paintThemes(t * mine.length), () => { endShow(); underline(theme.name); });
 }
 
 // The finale: a block of commands whose characters regroup into the name.
