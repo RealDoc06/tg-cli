@@ -16,6 +16,8 @@ Works on Linux, macOS and Windows (Git Bash, MSYS2, WSL). From PowerShell:
 irm https://tgc.li/install.ps1 | iex
 ```
 
+The command is `tg`, and `tg-cli` works too. If the installer had to add it to your PATH, open a new terminal.
+
 Then log in once:
 
 ```sh

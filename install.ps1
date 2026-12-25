@@ -3,7 +3,7 @@
 #   irm https://tgc.li/install.ps1 | iex
 #
 # The binary goes to %LOCALAPPDATA%\Programs\tg, which is added to the user
-# PATH. tg keeps itself up to date afterwards.
+# PATH, and runs as tg or tg-cli. tg keeps itself up to date afterwards.
 $ErrorActionPreference = 'Stop'
 
 $arch = if ($env:PROCESSOR_ARCHITECTURE -eq 'ARM64') { 'arm64' } else { 'amd64' }
@@ -26,6 +26,9 @@ if (-not $want -or $want -ne $got) {
     throw "checksum mismatch for $asset"
 }
 Move-Item -Force $download $target
+# A copy, not a .cmd wrapper: cmd would run what follows an & in a message. Each
+# of the two updates itself when it is used.
+Copy-Item -Force $target (Join-Path $dir 'tg-cli.exe')
 
 $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
 if (($userPath -split ';') -notcontains $dir) {
