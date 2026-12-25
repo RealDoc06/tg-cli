@@ -51,14 +51,36 @@ type peerStore struct {
 	mu    sync.Mutex
 	path  string
 	peers map[int64]peer
-	dirty bool
+	// owners finds the peer that has a username, by its lower case form.
+	owners map[string]int64
+	dirty  bool
 }
 
 // loadPeers reads the cache of one account. Access hashes only work for the
 // account that received them, so accounts never share a cache.
 func loadPeers(path string) *peerStore {
-	s := &peerStore{path: path, peers: map[int64]peer{}}
+	s := &peerStore{path: path, peers: map[int64]peer{}, owners: map[string]int64{}}
 	_ = config.ReadJSON(path, &s.peers) // a missing or broken cache is rebuilt
+	// Older versions could keep a username under two peers. There is no
+	// telling whose it is now, so neither keeps it and Telegram is asked.
+	shared := map[string]bool{}
+	for id, p := range s.peers {
+		name := strings.ToLower(p.Username)
+		if _, taken := s.owners[name]; taken {
+			shared[name] = true
+		}
+		if name != "" {
+			s.owners[name] = id
+		}
+	}
+	for id, p := range s.peers {
+		if name := strings.ToLower(p.Username); shared[name] {
+			p.Username = ""
+			s.peers[id] = p
+			delete(s.owners, name)
+			s.dirty = true
+		}
+	}
 	return s
 }
 
@@ -88,18 +110,22 @@ func (s *peerStore) put(id int64, p peer, min bool) {
 		p.Hash = old.Hash // "min" constructors carry no usable access hash
 	}
 	p.Dialog = p.Dialog || old.Dialog
-	if p.Username != "" {
+	if !known || old != p {
 		// A username has one owner. Whoever had it before must not keep it, or
 		// a message to @username could go to either of them.
-		for other, o := range s.peers {
-			if other != id && strings.EqualFold(o.Username, p.Username) {
-				o.Username = ""
-				s.peers[other] = o
-				s.dirty = true
+		if name := strings.ToLower(p.Username); name != strings.ToLower(old.Username) {
+			if old.Username != "" {
+				delete(s.owners, strings.ToLower(old.Username))
+			}
+			if name != "" {
+				if other, taken := s.owners[name]; taken {
+					previous := s.peers[other]
+					previous.Username = ""
+					s.peers[other] = previous
+				}
+				s.owners[name] = id
 			}
 		}
-	}
-	if !known || old != p {
 		s.peers[id] = p
 		s.dirty = true
 	}
@@ -175,12 +201,8 @@ func (s *peerStore) input(id int64) (tg.InputPeerClass, error) {
 func (s *peerStore) byUsername(username string) (int64, bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	for id, p := range s.peers {
-		if p.Username != "" && strings.EqualFold(p.Username, username) {
-			return id, true
-		}
-	}
-	return 0, false
+	id, ok := s.owners[strings.ToLower(username)]
+	return id, ok
 }
 
 // byTitle returns the chat list entries matching a title: exact matches if
