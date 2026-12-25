@@ -159,6 +159,46 @@ func TestMessageLine(t *testing.T) {
 	}
 }
 
+// Names and text come from strangers: neither may drive the terminal, nor
+// pass off a line as another message.
+func TestMessageLineIsInert(t *testing.T) {
+	got := messageLine(core.Message{
+		ID: 7, From: "Ann\n[8] Bob", Chat: "Team\x1b[2J", ChatID: -5,
+		Text: "a\x1b]52;c;ZXZpbA==\a\u009b2J\rb\r\nc\td 👩‍💻",
+	})
+	want := "[7] 0001-01-01 00:00 Ann [8] Bob in Team\ufffd[2J (-5): a\ufffd]52;c;ZXZpbA==\ufffd\ufffd2J\ufffdb\n  c\td 👩‍💻"
+	if got != want {
+		t.Errorf("messageLine = %q, want %q", got, want)
+	}
+}
+
+// The session file is the account: sending it away gives the account away.
+func TestSendRefusesOwnFiles(t *testing.T) {
+	if err := run(t, "config", "read-only", "off"); err != nil && !refused(err) {
+		t.Fatal(err)
+	}
+	session := filepath.Join(config.AccountDir("default"), "session.json")
+	if err := config.WriteFile(session, []byte("key")); err != nil {
+		t.Fatal(err)
+	}
+	link := filepath.Join(t.TempDir(), "notes.txt")
+	if err := os.Symlink(session, link); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{session, link} {
+		if err := run(t, "send", "me", "--file", path); !refused(err) {
+			t.Errorf("sending %s: %v", path, err)
+		}
+	}
+	other := filepath.Join(t.TempDir(), "report.txt")
+	if err := os.WriteFile(other, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := run(t, "send", "me", "--file", other); err != nil {
+		t.Errorf("sending another file: %v", err)
+	}
+}
+
 // watch --after must hand over what arrived before it started, or an agent
 // that reads and then waits loses the messages in between.
 func TestWatchAfterCatchesUp(t *testing.T) {
@@ -414,6 +454,7 @@ func TestLoginArgumentsAreNotLogged(t *testing.T) {
 	for _, args := range [][]string{
 		{"--json", "login", "--code", "13579", "--password", "hunter2"},
 		{"--bogus", "login", "--code", "13579", "--password", "hunter2"},
+		{"lgoin", "--code=13579", "--password", "hunter2"},
 	} {
 		a := &app{version: "dev"}
 		err := a.dispatch(context.Background(), args)
