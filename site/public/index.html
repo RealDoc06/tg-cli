@@ -903,7 +903,7 @@ for (const [name, value] of Object.entries(THEMES)) {
   swatch.style.setProperty('--b', colors[5]);
   button.append(swatch, name);
   button.addEventListener('click', () => {
-    if (name === theme.name) return;
+    if (name === theme.name && !stopShow) return; // picking it also ends the show
     repaint(name);
     history.replaceState(null, '', `?theme=${name}${location.hash}`); // the address shares the look
   });
@@ -933,21 +933,21 @@ function timeline(duration, step, done) {
 still.addEventListener('change', () => { if (still.matches) for (const animation of document.getAnimations()) animation.finish(); });
 // The link within the page glides there, the same in every browser, unless the
 // visitor takes over. Scenes passed on the way keep for later.
-let gliding; // aborted when the glide ends
+let glide; // aborted when it ends
 document.querySelector('nav a[href^="#"]').addEventListener('click', (event) => {
   if (event.metaKey || event.ctrlKey || event.shiftKey) return; // opens elsewhere
   event.preventDefault();
+  glide?.abort();
   const { hash } = event.currentTarget;
   const root = document.documentElement;
   const from = scrollY;
   const top = from + document.querySelector(hash).getBoundingClientRect().top - parseFloat(getComputedStyle(root).scrollPaddingTop);
   const way = Math.min(top, root.scrollHeight - innerHeight) - from;
-  const glide = new AbortController();
-  gliding = glide.signal;
-  const stop = timeline(900, (t) => scrollTo(0, from + way * ease(t)), () => { glide.abort(); location.assign(hash); });
-  gliding.addEventListener('abort', () => { stop(); gliding = undefined; });
+  const mine = glide = new AbortController();
+  const stop = timeline(900, (t) => scrollTo(0, from + way * ease(t)), () => { mine.abort(); location.assign(hash); });
+  mine.signal.addEventListener('abort', () => { stop(); glide = undefined; });
   for (const type of ['wheel', 'touchstart', 'pointerdown', 'keydown']) {
-    addEventListener(type, () => glide.abort(), { passive: true, signal: glide.signal });
+    addEventListener(type, () => mine.abort(), { passive: true, signal: mine.signal });
   }
 });
 // Plays once, when this share of the element, or of the window if smaller, shows.
@@ -955,9 +955,9 @@ function whenSeen(element, share, play) {
   const observer = new IntersectionObserver((entries) => {
     const { intersectionRect, boundingClientRect } = entries.at(-1);
     if (intersectionRect.height < share * Math.min(boundingClientRect.height, innerHeight)) return;
-    if (gliding) { // looks again once it has ended
+    if (glide) { // looks again once it has ended
       observer.unobserve(element);
-      gliding.addEventListener('abort', () => observer.observe(element));
+      glide.signal.addEventListener('abort', () => observer.observe(element));
       return;
     }
     observer.disconnect();
