@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"slices"
+	"strings"
 	"time"
 
 	"golang.org/x/term"
@@ -39,6 +40,10 @@ func logInvocation(account, command string, args []string, started time.Time, ex
 	if login {
 		args, err = []string{"login"}, nil
 	}
+	// A mistyped command, like "lgoin", still carries the login's secrets.
+	if !login && slices.ContainsFunc(args, loginSecret) {
+		args, err = []string{"(hidden: login flags)"}, nil
+	}
 	entry := logEntry{
 		Time: started, Account: account, Args: args, Exit: exit, Ms: time.Since(started).Milliseconds(),
 		TTY: term.IsTerminal(int(os.Stdout.Fd())),
@@ -64,6 +69,12 @@ func logInvocation(account, command string, args []string, started time.Time, ex
 	}
 	defer file.Close()
 	_, _ = file.Write(append(line, '\n'))
+}
+
+// loginSecret reports whether arg is a login flag whose value is a secret.
+func loginSecret(arg string) bool {
+	name, _, _ := strings.Cut(arg, "=")
+	return slices.Contains([]string{"--password", "--code", "--api-hash", "--phone"}, name)
 }
 
 // rotate moves a full log aside. It checks the size again under the lock:

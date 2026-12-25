@@ -6,23 +6,61 @@ on:
   push:
     tags: ['v*']
 
-permissions:
-  contents: write
+# Same as in ci.yml, so the compiled dependencies are reused.
+env:
+  CGO_ENABLED: 0
+  GOFLAGS: -trimpath
 
 jobs:
-  release:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: ./.github/actions/go
         with:
-          go-version-file: go.mod
+          target: linux/amd64
       - run: go test ./...
-      - run: scripts/build-release.sh "$GITHUB_REF_NAME"
+
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - {target: linux/amd64, name: linux_amd64}
+          - {target: linux/arm64, name: linux_arm64}
+          - {target: darwin/amd64, name: darwin_amd64}
+          - {target: darwin/arm64, name: darwin_arm64}
+          - {target: windows/amd64, name: windows_amd64}
+          - {target: windows/arm64, name: windows_arm64}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/go
+        with:
+          target: ${{ matrix.target }}
+      - run: scripts/build-release.sh "$GITHUB_REF_NAME" ${{ matrix.target }}
         env:
           # Optional repository secrets, see scripts/build-release.sh.
           TG_API_ID: ${{ secrets.TG_API_ID }}
           TG_API_HASH: ${{ secrets.TG_API_HASH }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tg_${{ matrix.name }}
+          path: dist/tg_*
+          if-no-files-found: error
+          retention-days: 1
+
+  release:
+    needs: [test, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: cd dist && sha256sum tg_* > checksums.txt
       - run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
