@@ -868,7 +868,7 @@ function repaint(name) {
       painting = t < 1 ? brush(page, t, back, slant / width * 100, Math.min(460, width * .42)) : undefined;
       if (stroke === strokes) sweep(name, page, t, back, slant / width * 100);
       drawSky();
-    }, () => { painting = undefined; settle(); drawSky(); });
+    }, () => { painting = undefined; settle(); drawSky(); transition.skipTransition(); }); // early with reduced motion
   }).catch(settle); // skipped, maybe by a newer change
   transition.finished.finally(() => root.classList.remove('switching'));
 }
@@ -926,6 +926,8 @@ function timeline(duration, step, done) {
   });
   return () => cancelAnimationFrame(frame);
 }
+// The browser's own animations end too when reduced motion is switched on.
+still.addEventListener('change', () => { if (still.matches) for (const animation of document.getAnimations()) animation.finish(); });
 // Plays once, when this share of the element, or of the window if smaller, shows.
 function whenSeen(element, share, play) {
   const observer = new IntersectionObserver((entries) => {
