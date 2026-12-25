@@ -5,17 +5,50 @@ on:
     branches: [main]
   pull_request:
 
+# A new push to a pull request makes the previous run pointless.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+# The flags build-release.sh uses, so vet, tests and the linux/amd64 build share
+# one compilation of the dependencies.
+env:
+  CGO_ENABLED: 0
+  GOFLAGS: -trimpath
+
 jobs:
-  test:
+  check:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: ./.github/actions/go
         with:
-          go-version-file: go.mod
+          target: linux/amd64
       - run: test -z "$(gofmt -l .)"
+      - run: bash -n install.sh
       - run: go vet ./...
       - run: go test ./...
-      # Cross compiling every target catches platform specific breakage.
-      - run: scripts/build-release.sh v0.0.0-ci
-      - run: bash -n install.sh
+      - run: scripts/build-release.sh v0.0.0-ci linux/amd64
+
+  # Cross compiling every target catches platform specific breakage. One runner
+  # each: compiling gotd takes over 5 GB of memory, too much to do side by side.
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        target: [linux/arm64, darwin/amd64, darwin/arm64, windows/amd64, windows/arm64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/go
+        with:
+          target: ${{ matrix.target }}
+      - run: scripts/build-release.sh v0.0.0-ci ${{ matrix.target }}
+
+  # The check main requires. It runs even when a job above failed, because
+  # GitHub counts a skipped check as passed.
+  test:
+    if: always()
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.check.result }} ${{ needs.build.result }}" = "success success"
